@@ -54,6 +54,14 @@ Where a crate is dual-licensed "MIT OR Apache-2.0", ferrowse uses it under the M
   tree conversion.
 - **Our own code** stays our own. The DOM crate and the shell are written from scratch.
 
+## Stage 2: no new dependencies
+
+- **CSS parser:** our own, in `crates/css`. The usual choice, `cssparser`, is MPL-2.0
+  (file-level copyleft), which our rule excludes.
+- **PNG encoder:** our own, in `crates/paint`. The `png` crate would pull in a deflate
+  implementation. Our encoder writes stored (uncompressed) deflate blocks, which is
+  valid PNG and about 100 lines. Compression can be added later with a permissive crate.
+
 ## Candidates for later stages (not yet added, research before adding)
 
 - **Fonts:** a pure-Rust font parser with an MIT option (for example `ttf-parser`, which

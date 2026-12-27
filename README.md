@@ -2,9 +2,9 @@
 
 A small web renderer written in Rust, released under the MIT License.
 
-**Status: stage 1.** `ferrowse <file.html>` parses a local HTML file and prints
-its DOM tree on Linux, macOS and Windows. There is no CSS, layout, painting or
-window yet, so it does not show a page on screen.
+**Status: stage 2 (in review).** `ferrowse <file.html>` parses a local HTML file,
+applies its `<style>` rules, lays it out and writes a PNG. There is no window
+yet, and text is drawn as placeholder bars until fonts arrive (stage 3).
 
 ## Goals (in priority order)
 
@@ -21,16 +21,29 @@ Chromium on the same machine. Until then there are no numbers to claim.
 ## Run
 
 ```
-cargo run -p shell -- examples/hello.html
+cargo run -p shell -- examples/hello.html                 # writes hello.png
+cargo run -p shell -- examples/hello.html --out page.png --width 1024
+cargo run -p shell -- examples/hello.html --tree          # print the DOM instead
 ```
 
 ## Layout
 
 ```
 crates/dom     DOM tree
-crates/shell   command-line entry point: parses a file and prints its tree
+crates/css     CSS parser, selectors, cascade (px lengths, a few properties)
+crates/layout  block layout, margins, padding, word-wrapped text lines
+crates/paint   pixel canvas, box painting, PNG encoder (no dependencies)
+crates/shell   command-line entry point
 examples/      sample pages
 ```
+
+### Limits of stage 2
+
+- Text is drawn as bars the width of the estimated text. Real glyphs need fonts (stage 3).
+- Lengths are px only. Margins apply to all four sides, and vertical margins do not collapse.
+- No floats, positioning, inline boxes beyond text runs, or images.
+- Pages taller than 16,384 px are cut at that height.
+- No JavaScript, no networking, no sandbox. Do not open untrusted pages yet.
 
 ## Build and test
 
@@ -49,8 +62,8 @@ Each stage must work on Linux, macOS and Windows before the next starts.
 |---|---|---|
 | 0 | Workspace, DOM tree, CI on Linux | done |
 | 1 | Open a local HTML file and print its DOM tree; CI on Linux, macOS, Windows | done |
-| 2 | CSS parsing, block and inline layout, PNG output with golden tests | next |
-| 3 | Desktop window (Linux, macOS, Windows) showing the laid-out page | planned |
+| 2 | CSS parsing, block layout, PNG output with golden tests | in review |
+| 3 | Fonts and text, then a desktop window (Linux, macOS, Windows) | planned |
 | 4 | Android build and app package | planned, see below |
 | 5 | JavaScript, networking and the security sandbox | planned, not scoped |
 
@@ -67,6 +80,14 @@ Needs before work starts:
   activity), and a Gradle project that packages the library as an APK.
 - An emulator or device to test. CI can build the APK; running it needs an
   emulator job.
+
+### Limits of stage 2
+
+- Text is drawn as bars the width of the estimated text. Real glyphs need fonts (stage 3).
+- Lengths are px only. Margins apply to all four sides, and vertical margins do not collapse.
+- No floats, positioning, inline boxes beyond text runs, or images.
+- Pages taller than 16,384 px are cut at that height.
+- No JavaScript, no networking, no sandbox. Do not open untrusted pages yet.
 
 ## Build and test
 

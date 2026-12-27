@@ -1,0 +1,11 @@
+[package]
+name = "paint"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "ferrowse paint stage"
+
+[dependencies]
+css = { path = "../css" }
+layout = { path = "../layout" }

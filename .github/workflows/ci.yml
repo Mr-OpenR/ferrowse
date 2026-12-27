@@ -20,4 +20,4 @@ jobs:
       - name: Test
         run: cargo test --workspace
       - name: Run shell on example page
-        run: cargo run -p shell -- examples/hello.html
+        run: cargo run -p shell -- examples/hello.html --out target/ci-hello.png

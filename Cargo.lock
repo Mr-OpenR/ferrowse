@@ -15,6 +15,13 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 
 [[package]]
+name = "css"
+version = "0.1.0"
+dependencies = [
+ "dom",
+]
+
+[[package]]
 name = "dom"
 version = "0.1.0"
 
@@ -33,6 +40,14 @@ dependencies = [
  "log",
  "markup5ever",
  "memchr",
+]
+
+[[package]]
+name = "layout"
+version = "0.1.0"
+dependencies = [
+ "css",
+ "dom",
 ]
 
 [[package]]
@@ -90,6 +105,14 @@ name = "new_debug_unreachable"
 version = "1.0.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "650eef8c711430f1a879fdd01d4745a7deea475becfb90269c06775983bbf086"
+
+[[package]]
+name = "paint"
+version = "0.1.0"
+dependencies = [
+ "css",
+ "layout",
+]
 
 [[package]]
 name = "parking_lot"
@@ -225,9 +248,12 @@ dependencies = [
 name = "shell"
 version = "0.1.0"
 dependencies = [
+ "css",
  "dom",
  "html5ever",
+ "layout",
  "markup5ever_rcdom",
+ "paint",
 ]
 
 [[package]]
