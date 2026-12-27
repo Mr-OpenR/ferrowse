@@ -2,6 +2,8 @@
 //! word-wrapped text lines. Simplified on purpose: no margin collapsing,
 //! no floats, no positioning. Text width comes from a TextMeasure (fonts, or an estimate).
 
+mod flex;
+
 use css::{Color, ComputedStyle, Display, Stylesheet};
 use dom::{Node, NodeKind};
 
@@ -48,6 +50,22 @@ pub struct LayoutBox {
     pub children: Vec<LayoutBox>,
 }
 
+/// Move a box and everything inside it.
+pub(crate) fn shift_x(b: &mut LayoutBox, dx: f32) {
+    b.x += dx;
+    for child in &mut b.children {
+        shift_x(child, dx);
+    }
+}
+
+/// Move a box and everything inside it.
+pub(crate) fn shift_y(b: &mut LayoutBox, dy: f32) {
+    b.y += dy;
+    for child in &mut b.children {
+        shift_y(child, dy);
+    }
+}
+
 /// Lay out the whole document into a viewport of the given width.
 pub fn layout(
     root: &Node,
@@ -78,7 +96,7 @@ pub fn layout(
 }
 
 /// Lay out one block at (x, y) inside `avail` px. Returns the box and the y where the next sibling starts.
-fn block(
+pub(crate) fn block(
     node: &Node,
     sheet: &Stylesheet,
     measure: &dyn TextMeasure,
@@ -97,6 +115,29 @@ fn block(
     let content_x = border_x + p;
     let content_y = border_y + p;
     let content_w = (width - 2.0 * p).max(0.0);
+    if style.display == Display::Flex {
+        let inner_h = style.height.map(|h| (h - 2.0 * p).max(0.0));
+        let (children, content_h) = flex::layout(
+            node,
+            sheet,
+            measure,
+            &style,
+            (content_x, content_y),
+            content_w,
+            inner_h,
+        );
+        let height = style.height.unwrap_or(content_h + 2.0 * p);
+        let flex_box = LayoutBox {
+            kind: BoxKind::Block,
+            x: border_x,
+            y: border_y,
+            width,
+            height,
+            background: style.background,
+            children,
+        };
+        return Some((flex_box, border_y + height + m));
+    }
 
     let mut children = Vec::new();
     let mut cursor = content_y;
@@ -109,7 +150,7 @@ fn block(
                 match child_style.display {
                     Display::None => {}
                     Display::Inline => run.push_str(&child.text_content()),
-                    Display::Block => {
+                    Display::Block | Display::Flex => {
                         cursor = flush_text(
                             &mut run,
                             &style,

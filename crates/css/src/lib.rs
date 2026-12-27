@@ -25,7 +25,26 @@ impl Color {
 pub enum Display {
     Block,
     Inline,
+    Flex,
     None,
+}
+
+/// `justify-content` for flex containers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Justify {
+    Start,
+    Center,
+    End,
+    SpaceBetween,
+}
+
+/// `align-items` for flex containers (cross axis).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Align {
+    Stretch,
+    Start,
+    Center,
+    End,
 }
 
 /// The values layout needs for one element. Lengths are px.
@@ -39,6 +58,16 @@ pub struct ComputedStyle {
     pub padding: f32,
     pub width: Option<f32>,
     pub height: Option<f32>,
+    /// Flex containers: lay items out top to bottom instead of left to right.
+    pub flex_column: bool,
+    /// Flex items: share of free space taken.
+    pub flex_grow: f32,
+    /// Flex items: share of overflow given back.
+    pub flex_shrink: f32,
+    /// Flex containers: space between items, px.
+    pub gap: f32,
+    pub justify: Justify,
+    pub align: Align,
 }
 
 impl Default for ComputedStyle {
@@ -52,6 +81,12 @@ impl Default for ComputedStyle {
             padding: 0.0,
             width: None,
             height: None,
+            flex_column: false,
+            flex_grow: 0.0,
+            flex_shrink: 1.0,
+            gap: 0.0,
+            justify: Justify::Start,
+            align: Align::Stretch,
         }
     }
 }
@@ -200,6 +235,12 @@ pub fn parse_px(value: &str) -> Option<f32> {
     (px.is_finite() && px >= 0.0).then_some(px)
 }
 
+/// A non-negative number with no unit, for flex factors.
+pub fn parse_number(value: &str) -> Option<f32> {
+    let n: f32 = value.trim().parse().ok()?;
+    (n.is_finite() && n >= 0.0).then_some(n)
+}
+
 fn first_token(value: &str) -> &str {
     value.split_whitespace().next().unwrap_or("")
 }
@@ -316,8 +357,53 @@ fn apply(style: &mut ComputedStyle, d: &Declaration) {
             style.display = match d.value.as_str() {
                 "block" => Display::Block,
                 "inline" => Display::Inline,
+                "flex" => Display::Flex,
                 "none" => Display::None,
                 _ => style.display,
+            }
+        }
+        "flex-direction" => match d.value.as_str() {
+            "row" => style.flex_column = false,
+            "column" => style.flex_column = true,
+            _ => {}
+        },
+        "flex-grow" => {
+            if let Some(n) = parse_number(&d.value) {
+                style.flex_grow = n;
+            }
+        }
+        "flex-shrink" => {
+            if let Some(n) = parse_number(&d.value) {
+                style.flex_shrink = n;
+            }
+        }
+        // Shorthand for the common case: `flex: N` means grow N.
+        "flex" => {
+            if let Some(n) = parse_number(first_token(&d.value)) {
+                style.flex_grow = n;
+            }
+        }
+        "gap" => {
+            if let Some(px) = parse_px(first_token(&d.value)) {
+                style.gap = px;
+            }
+        }
+        "justify-content" => {
+            style.justify = match d.value.as_str() {
+                "start" | "flex-start" => Justify::Start,
+                "center" => Justify::Center,
+                "end" | "flex-end" => Justify::End,
+                "space-between" => Justify::SpaceBetween,
+                _ => style.justify,
+            }
+        }
+        "align-items" => {
+            style.align = match d.value.as_str() {
+                "stretch" => Align::Stretch,
+                "start" | "flex-start" => Align::Start,
+                "center" => Align::Center,
+                "end" | "flex-end" => Align::End,
+                _ => style.align,
             }
         }
         "color" => {

@@ -47,7 +47,7 @@ examples/      sample pages
 
 - Without a system font, text is drawn as bars the width of the estimated text.
 - Lengths are px only. Margins apply to all four sides, and vertical margins do not collapse.
-- Layout is block flow only: no floats, positioning, flex or grid, and no images.
+- Layout is block flow plus basic flex (row and column, grow, shrink, gap, justify-content, align-items). No flex-basis or wrapping, no inline or float layout, no positioning or grid, and no images.
 - Pages taller than 16,384 px are cut at that height.
 - No JavaScript, no networking, no sandbox. Do not open untrusted pages yet.
 
@@ -71,6 +71,7 @@ Each stage must work on Linux, macOS and Windows before the next starts.
 | 2 | CSS parsing, block layout, PNG output with golden tests | done |
 | 3 | Fonts and text; desktop window on Linux, macOS, Windows | in review |
 | 4 | Android app (NativeActivity) that draws the page; emulator check in CI | in review |
+| 4b | Basic flex layout (row and column, grow, shrink, gap, justify, align) | in review |
 | 5 | JavaScript, networking and the security sandbox | planned, not scoped |
 
 Speed and memory targets are set only after the Chromium baseline run.
