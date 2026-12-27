@@ -12,6 +12,7 @@ crate-type = ["cdylib"]
 
 [target.'cfg(target_os = "android")'.dependencies]
 engine = { path = "../engine" }
+net = { path = "../net" }
 paint = { path = "../paint" }
 text = { path = "../text" }
 ndk-sys = "0.6"

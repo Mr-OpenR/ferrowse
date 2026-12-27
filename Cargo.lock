@@ -144,6 +144,7 @@ version = "0.1.0"
 dependencies = [
  "engine",
  "ndk-sys",
+ "net",
  "paint",
  "text",
 ]
@@ -863,6 +864,7 @@ dependencies = [
 name = "shell"
 version = "0.1.0"
 dependencies = [
+ "css",
  "dom",
  "engine",
  "net",

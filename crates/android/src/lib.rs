@@ -19,6 +19,8 @@ use paint::Canvas;
 
 /// The page drawn on screen, compiled in so the app needs no file access.
 const HTML: &[u8] = include_bytes!("../../../examples/hello.html");
+/// Page loaded when the window opens. If it cannot be loaded, the bundled page is drawn.
+const HOME_URL: &str = "https://example.com/";
 /// ANativeWindow format for 8-bit RGBA, the same byte order as our canvas.
 const WINDOW_FORMAT_RGBA_8888: c_int = 1;
 /// ANDROID_LOG_INFO.
@@ -165,7 +167,25 @@ impl Worker {
                 self.window = window;
                 let width = ndk_sys::ANativeWindow_getWidth(window).max(1) as u32;
                 let font = text::Font::system();
-                self.page = Some(engine::render(HTML, width, font.as_ref()));
+                // shortcut: the fetch blocks this worker until it finishes or times out.
+                let bytes = match net::fetch(HOME_URL) {
+                    Ok(page) if page.status < 400 => {
+                        log(&format!("fetched {} bytes", page.body.len()));
+                        page.body
+                    }
+                    Ok(page) => {
+                        log(&format!(
+                            "fetch answered {}, drawing the bundled page",
+                            page.status
+                        ));
+                        HTML.to_vec()
+                    }
+                    Err(e) => {
+                        log(&format!("fetch failed, drawing the bundled page: {e}"));
+                        HTML.to_vec()
+                    }
+                };
+                self.page = Some(engine::render(&bytes, width, font.as_ref()));
                 self.top = 0.0;
                 self.draw();
             }

@@ -8,6 +8,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use engine::{parse, render};
+use paint::Canvas;
 use text::Font;
 
 const DEFAULT_WIDTH: u32 = 800;
@@ -77,6 +78,36 @@ fn print_tree(node: &dom::Node, depth: usize) {
     }
 }
 
+/// What the window uses to load pages and draw its address bar.
+struct Nav {
+    width: u32,
+    font: Option<Font>,
+}
+
+impl window::Pages for Nav {
+    fn load(&mut self, url: &str) -> Result<Canvas, String> {
+        let bytes = load(url)?;
+        Ok(render(&bytes, self.width, self.font.as_ref()))
+    }
+
+    fn bar(&mut self, text: &str, width: u32) -> Canvas {
+        let mut bar = Canvas::new(
+            width,
+            window::BAR_H,
+            css::Color {
+                r: 232,
+                g: 232,
+                b: 232,
+            },
+        );
+        if let Some(font) = &self.font {
+            let baseline = window::BAR_H as f32 - 12.0;
+            paint::draw_text(&mut bar, font, text, 8.0, baseline, 16.0, css::Color::BLACK);
+        }
+        bar
+    }
+}
+
 /// Read the page: a file, or a page fetched over http or https.
 fn load(input: &str) -> Result<Vec<u8>, String> {
     if input.starts_with("http://") || input.starts_with("https://") {
@@ -128,7 +159,11 @@ fn main() -> ExitCode {
     // --window alone only shows the page; --out also writes a PNG.
     if opts.window {
         let title = format!("ferrowse: {}", opts.input);
-        if let Err(err) = window::show(&canvas, &title) {
+        let mut nav = Nav {
+            width: opts.width,
+            font,
+        };
+        if let Err(err) = window::show(&canvas, &opts.input, &title, &mut nav) {
             eprintln!("ferrowse: window: {err}");
             return ExitCode::FAILURE;
         }

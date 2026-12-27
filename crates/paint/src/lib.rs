@@ -106,7 +106,7 @@ pub fn paint(canvas: &mut Canvas, layout_box: &LayoutBox, font: Option<&Font>) {
 }
 
 /// Draw one line of text: each glyph's coverage is blended over the canvas.
-fn draw_text(
+pub fn draw_text(
     canvas: &mut Canvas,
     font: &Font,
     text: &str,

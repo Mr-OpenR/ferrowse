@@ -7,6 +7,7 @@ authors.workspace = true
 description = "Command-line entry point for ferrowse"
 
 [dependencies]
+css = { path = "../css" }
 dom = { path = "../dom" }
 engine = { path = "../engine" }
 net = { path = "../net" }

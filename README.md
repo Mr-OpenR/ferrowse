@@ -51,6 +51,11 @@ examples/      sample pages
 - Pages taller than 16,384 px are cut at that height.
 - No JavaScript, no sandbox. Do not open untrusted pages yet. Pages are fetched with certificate checks always on; the shell takes an https URL in place of a file.
 
+## Address bar
+
+The desktop window has an address bar. Press Ctrl+L (Cmd+L on macOS), type a URL, and press Enter. Text without a scheme is loaded as https. Escape cancels the edit.
+The key handling was not checked on a real display, so treat it as unverified until someone tries it.
+
 ## Build and test
 
 ```
@@ -79,7 +84,7 @@ Speed and memory targets are set only after the Chromium baseline run.
 ### Android (stage 4)
 
 The app is in `android/` and `crates/android`. It draws the example page once when
-its window is created. See [android/README.md](android/README.md) for the build steps.
+its window is created. It first fetches https://example.com/ and draws the bundled page if that fails. See [android/README.md](android/README.md) for the build steps.
 CI builds the APK and runs it on an emulator, then checks the log for `drew`.
 
 
