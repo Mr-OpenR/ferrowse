@@ -29,6 +29,14 @@ pub enum Display {
     None,
 }
 
+/// The `float` property. Only block-level boxes float.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Float {
+    None,
+    Left,
+    Right,
+}
+
 /// `justify-content` for flex containers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Justify {
@@ -68,6 +76,7 @@ pub struct ComputedStyle {
     pub gap: f32,
     pub justify: Justify,
     pub align: Align,
+    pub float: Float,
 }
 
 impl Default for ComputedStyle {
@@ -87,6 +96,7 @@ impl Default for ComputedStyle {
             gap: 0.0,
             justify: Justify::Start,
             align: Align::Stretch,
+            float: Float::None,
         }
     }
 }
@@ -367,6 +377,14 @@ fn apply(style: &mut ComputedStyle, d: &Declaration) {
             "column" => style.flex_column = true,
             _ => {}
         },
+        "float" => {
+            style.float = match d.value.as_str() {
+                "left" => Float::Left,
+                "right" => Float::Right,
+                "none" => Float::None,
+                _ => style.float,
+            }
+        }
         "flex-grow" => {
             if let Some(n) = parse_number(&d.value) {
                 style.flex_grow = n;

@@ -4,7 +4,7 @@
 
 mod flex;
 
-use css::{Color, ComputedStyle, Display, Stylesheet};
+use css::{Color, ComputedStyle, Display, Float, Stylesheet};
 use dom::{Node, NodeKind};
 
 /// Glyph width as a fraction of the font size, used only by `Estimate`.
@@ -142,18 +142,81 @@ pub(crate) fn block(
     let mut children = Vec::new();
     let mut cursor = content_y;
     let mut run: Vec<Frag> = Vec::new();
+    let mut floats: Option<FloatRow> = None;
     for child in &node.children {
         match &child.kind {
-            NodeKind::Text(text) => run.push(Frag {
-                text: text.clone(),
-                color: style.color,
-                size: style.font_size,
-            }),
+            NodeKind::Text(text) => {
+                if !text.trim().is_empty() && floats.is_some() {
+                    cursor = flush_text(
+                        &mut run,
+                        measure,
+                        content_x,
+                        cursor,
+                        content_w,
+                        &mut children,
+                    );
+                    clear_floats(&mut floats, &mut cursor);
+                }
+                run.push(Frag {
+                    text: text.clone(),
+                    color: style.color,
+                    size: style.font_size,
+                });
+            }
             NodeKind::Element { .. } => {
                 let child_style = css::compute(child, sheet, &style);
                 match child_style.display {
                     Display::None => {}
-                    Display::Inline => collect_inline(child, sheet, &child_style, &mut run),
+                    Display::Inline => {
+                        if !child.text_content().trim().is_empty() && floats.is_some() {
+                            cursor = flush_text(
+                                &mut run,
+                                measure,
+                                content_x,
+                                cursor,
+                                content_w,
+                                &mut children,
+                            );
+                            clear_floats(&mut floats, &mut cursor);
+                        }
+                        collect_inline(child, sheet, &child_style, &mut run);
+                    }
+                    Display::Block | Display::Flex if child_style.float != Float::None => {
+                        // shortcut: floats sit side by side in one row at the top of
+                        // the flow; text and blocks after them start below the row,
+                        // not beside it. A float without a width takes half the width.
+                        if floats.is_none() {
+                            cursor = flush_text(
+                                &mut run,
+                                measure,
+                                content_x,
+                                cursor,
+                                content_w,
+                                &mut children,
+                            );
+                            floats = Some(FloatRow {
+                                top: cursor,
+                                left: 0.0,
+                                right: 0.0,
+                                bottom: cursor,
+                            });
+                        }
+                        let row = floats.as_mut().expect("float row was just opened");
+                        let fw = child_style.width.unwrap_or(content_w / 2.0);
+                        let x = if child_style.float == Float::Right {
+                            row.right += fw;
+                            content_x + content_w - row.right
+                        } else {
+                            row.left += fw;
+                            content_x + row.left - fw
+                        };
+                        if let Some((child_box, next)) =
+                            block(child, sheet, measure, &style, x, row.top, fw)
+                        {
+                            row.bottom = row.bottom.max(next);
+                            children.push(child_box);
+                        }
+                    }
                     Display::Block | Display::Flex => {
                         cursor = flush_text(
                             &mut run,
@@ -163,6 +226,7 @@ pub(crate) fn block(
                             content_w,
                             &mut children,
                         );
+                        clear_floats(&mut floats, &mut cursor);
                         if let Some((child_box, next)) =
                             block(child, sheet, measure, &style, content_x, cursor, content_w)
                         {
@@ -183,6 +247,7 @@ pub(crate) fn block(
         content_w,
         &mut children,
     );
+    clear_floats(&mut floats, &mut cursor);
 
     let content_h = cursor - content_y;
     let height = style.height.unwrap_or(content_h + 2.0 * p);
@@ -196,6 +261,24 @@ pub(crate) fn block(
         children,
     };
     Some((block_box, border_y + height + m))
+}
+
+/// The row of floats being placed at the top of the flow.
+struct FloatRow {
+    /// y where the row starts.
+    top: f32,
+    /// Width used by left floats and by right floats, from each edge.
+    left: f32,
+    right: f32,
+    /// Bottom of the tallest float in the row.
+    bottom: f32,
+}
+
+/// End the float row: normal flow resumes below it.
+fn clear_floats(floats: &mut Option<FloatRow>, cursor: &mut f32) {
+    if let Some(row) = floats.take() {
+        *cursor = cursor.max(row.bottom);
+    }
 }
 
 /// A run of text with the style it was written in.
@@ -424,6 +507,30 @@ mod tests {
         assert_ne!(
             segs[0].kind, segs[1].kind,
             "span should have its own colour"
+        );
+    }
+
+    #[test]
+    fn floats_sit_side_by_side_and_flow_resumes_below() {
+        let sheet = css::parse(
+            ".l { float: left; width: 100px; height: 50px } .r { float: right; width: 100px; height: 30px } p { height: 10px }",
+        );
+        let classed = |tag: &str, class: &str| {
+            Node::new(NodeKind::Element {
+                tag: tag.into(),
+                attrs: vec![("class".into(), class.into())],
+            })
+        };
+        let mut doc = Node::new(NodeKind::Document);
+        doc.append(classed("div", "l"));
+        doc.append(classed("div", "r"));
+        doc.append(el("p"));
+        let root = layout(&doc, &sheet, 400.0, &Estimate);
+        assert_eq!(root.children[0].x, 0.0);
+        assert_eq!(root.children[1].x, 300.0);
+        assert_eq!(
+            root.children[2].y, 50.0,
+            "block starts below the tallest float"
         );
     }
 }

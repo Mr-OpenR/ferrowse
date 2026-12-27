@@ -47,7 +47,7 @@ examples/      sample pages
 
 - Without a system font, text is drawn as bars the width of the estimated text.
 - Lengths are px only. Margins apply to all four sides, and vertical margins do not collapse.
-- Layout is block flow, basic flex (row and column, grow, shrink, gap, justify-content, align-items) and inline text runs with per-span colour and size. Inline boxes get no own padding, margin or background, and lines are top-aligned (no baseline). No floats, no flex-basis or wrapping, no positioning or grid, and no images.
+- Layout is block flow, basic flex (row and column, grow, shrink, gap, justify-content, align-items) and inline text runs with per-span colour and size. Inline boxes get no own padding, margin or background, and lines are top-aligned (no baseline). Floats only as one top row (text does not wrap beside them), no flex-basis or wrapping, no positioning or grid, and no images.
 - Pages taller than 16,384 px are cut at that height.
 - No JavaScript, no networking, no sandbox. Do not open untrusted pages yet.
 
@@ -71,7 +71,7 @@ Each stage must work on Linux, macOS and Windows before the next starts.
 | 2 | CSS parsing, block layout, PNG output with golden tests | done |
 | 3 | Fonts and text; desktop window on Linux, macOS, Windows | in review |
 | 4 | Android app (NativeActivity) that draws the page; emulator check in CI | in review |
-| 4b | Basic flex layout (row and column, grow, shrink, gap, justify, align); inline text runs | in review |
+| 4b | Basic flex layout, inline text runs, a top row of floats | in review |
 | 5 | JavaScript, networking and the security sandbox | planned, not scoped |
 
 Speed and memory targets are set only after the Chromium baseline run.
@@ -91,13 +91,6 @@ cargo test --workspace
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
 ```
-
-## Roadmap
-
-- Slice 0 (done): workspace, DOM tree, CI.
-- Baseline: render a fixture set in headless Chromium and record time and peak memory.
-- Slice 1: HTML parsing (html5ever if its license checks out), with fixture tests.
-- Slice 2: CSS parsing, block and inline layout, PNG output with golden tests.
 
 ## Maintainer
 
