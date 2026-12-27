@@ -11,10 +11,11 @@ use engine::{parse, render};
 use text::Font;
 
 const DEFAULT_WIDTH: u32 = 800;
-const USAGE: &str = "usage: ferrowse <file.html> [--out page.png] [--width 800] [--font file.ttf] [--window] [--tree]";
+const USAGE: &str = "usage: ferrowse <file.html or https://url> [--out page.png] [--width 800] [--font file.ttf] [--window] [--tree]";
 
 struct Options {
-    input: PathBuf,
+    /// A local file path, or an http or https URL.
+    input: String,
     output: Option<PathBuf>,
     width: u32,
     tree: bool,
@@ -44,7 +45,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             "--window" => window = true,
             "--font" => font = Some(PathBuf::from(iter.next().ok_or("--font needs a path")?)),
             other if other.starts_with("--") => return Err(format!("unknown option {other}")),
-            other => input = Some(PathBuf::from(other)),
+            other => input = Some(other.to_string()),
         }
     }
     let input = input.ok_or(USAGE)?;
@@ -76,6 +77,19 @@ fn print_tree(node: &dom::Node, depth: usize) {
     }
 }
 
+/// Read the page: a file, or a page fetched over http or https.
+fn load(input: &str) -> Result<Vec<u8>, String> {
+    if input.starts_with("http://") || input.starts_with("https://") {
+        let page = net::fetch(input).map_err(|e| format!("cannot fetch {input}: {e}"))?;
+        if page.status >= 400 {
+            return Err(format!("{input} answered with status {}", page.status));
+        }
+        Ok(page.body)
+    } else {
+        fs::read(input).map_err(|e| format!("cannot read {input}: {e}"))
+    }
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = env::args().skip(1).collect();
     let opts = match parse_args(&args) {
@@ -85,10 +99,10 @@ fn main() -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    let bytes = match fs::read(&opts.input) {
+    let bytes = match load(&opts.input) {
         Ok(bytes) => bytes,
         Err(err) => {
-            eprintln!("ferrowse: cannot read {}: {err}", opts.input.display());
+            eprintln!("ferrowse: {err}");
             return ExitCode::FAILURE;
         }
     };
@@ -113,7 +127,7 @@ fn main() -> ExitCode {
 
     // --window alone only shows the page; --out also writes a PNG.
     if opts.window {
-        let title = format!("ferrowse: {}", opts.input.display());
+        let title = format!("ferrowse: {}", opts.input);
         if let Err(err) = window::show(&canvas, &title) {
             eprintln!("ferrowse: window: {err}");
             return ExitCode::FAILURE;
@@ -121,7 +135,8 @@ fn main() -> ExitCode {
     }
     if !opts.window || opts.output.is_some() {
         let output = opts.output.unwrap_or_else(|| {
-            let stem = opts.input.file_stem().unwrap_or(OsStr::new("page"));
+            let stem = PathBuf::from(&opts.input);
+            let stem = stem.file_stem().unwrap_or(OsStr::new("page"));
             PathBuf::from(stem).with_extension("png")
         });
         if let Err(err) = fs::write(&output, paint::encode_png(&canvas)) {

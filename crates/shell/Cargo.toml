@@ -9,6 +9,7 @@ description = "Command-line entry point for ferrowse"
 [dependencies]
 dom = { path = "../dom" }
 engine = { path = "../engine" }
+net = { path = "../net" }
 paint = { path = "../paint" }
 text = { path = "../text" }
 window = { path = "../window" }

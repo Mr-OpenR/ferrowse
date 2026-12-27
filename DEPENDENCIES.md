@@ -126,6 +126,25 @@ Where a crate is dual-licensed "MIT OR Apache-2.0", ferrowse uses it under the M
 | xcursor | 0.3.12 | MIT | via minifb |
 | xml5ever | 0.40.0 | MIT OR Apache-2.0 | html5ever dependency |
 | zmij | 1.0.23 | MIT | via minifb |
+| core-foundation | 0.10.1 | MIT OR Apache-2.0 | macOS certificate store, via rustls-native-certs |
+| core-foundation-sys | 0.8.7 | MIT OR Apache-2.0 | macOS certificate store, via rustls-native-certs |
+| getrandom | 0.2.17 | MIT OR Apache-2.0 | random bytes for TLS, via ring |
+| openssl-probe | 0.2.2 | MIT OR Apache-2.0 | finds the Linux CA bundle, via rustls-native-certs |
+| ring | 0.17.14 | Apache-2.0 AND ISC | TLS crypto (Apache-2.0 AND ISC; no MIT option), via rustls |
+| rustls | 0.23.49 | Apache-2.0 OR ISC OR MIT | TLS, certificates always checked (MIT option used) |
+| rustls-native-certs | 0.8.5 | Apache-2.0 OR ISC OR MIT | system root certificates on desktop |
+| rustls-pki-types | 1.16.0 | MIT OR Apache-2.0 | certificate types, via rustls |
+| rustls-webpki | 0.103.17 | ISC | certificate checks (ISC; no MIT option), via rustls |
+| schannel | 0.1.31 | MIT | Windows certificate store, via rustls-native-certs |
+| security-framework | 3.7.0 | MIT OR Apache-2.0 | macOS certificate store, via rustls-native-certs |
+| security-framework-sys | 2.17.0 | MIT OR Apache-2.0 | macOS certificate store, via rustls-native-certs |
+| subtle | 2.6.1 | BSD-3-Clause | constant-time compares in crypto (BSD-3; no MIT option), via ring |
+| untrusted | 0.9.0 | ISC | input checks in certificate code (ISC; no MIT option), via ring |
+| wasi | 0.11.1+wasi-snapshot-preview1 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | build target support, via getrandom |
+| windows-sys | 0.52.0 | MIT OR Apache-2.0 | Windows API bindings, via schannel |
+| windows-targets | 0.52.6 | MIT OR Apache-2.0 | Windows import libraries, via windows-sys |
+| zeroize | 1.9.2 | Apache-2.0 OR MIT | clears key material, via rustls |
+| windows_aarch64_gnullvm, windows_aarch64_msvc, windows_i686_gnu, windows_i686_gnullvm, windows_i686_msvc, windows_x86_64_gnu, windows_x86_64_gnullvm, windows_x86_64_msvc | 0.52.6 | MIT OR Apache-2.0 | Windows import libraries, via windows-targets |
 
 ## Build and CI tools (not linked into ferrowse)
 
@@ -163,6 +182,17 @@ The project chose to allow these permissive licenses. None are copyleft:
 | foldhash 0.1.5 | Zlib | fontdue (via hashbrown) |
 | sdl2-sys 0.38.1 | MIT AND Zlib | minifb (via orbclient) |
 | libloading 0.8.9 | ISC | minifb (via dlib) |
+
+## Stage 5: networking
+
+The `net` crate uses rustls with the ring provider, with certificates always checked.
+Roots come from the operating system store (rustls-native-certs) on desktop. On Android,
+the system CA files in /system/etc/security/cacerts are read directly. webpki-roots was
+not used because its code is MPL-2.0, which is not on the allowed list.
+
+Every crate in the TLS tree was checked: each has an MIT option except ring
+(Apache-2.0 AND ISC), rustls-webpki (ISC), subtle (BSD-3-Clause) and untrusted (ISC).
+Those four have no MIT option, so the rule allows them.
 
 ## Stage 2: no new dependencies
 

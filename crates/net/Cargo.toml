@@ -1,0 +1,13 @@
+[package]
+name = "net"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "ferrowse networking: fetch http and https pages with certificate checks"
+
+[dependencies]
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+
+[target.'cfg(not(target_os = "android"))'.dependencies]
+rustls-native-certs = "0.8"

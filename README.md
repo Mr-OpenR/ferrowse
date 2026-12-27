@@ -49,7 +49,7 @@ examples/      sample pages
 - Lengths are px only. Margins apply to all four sides, and vertical margins do not collapse.
 - Layout is block flow, basic flex (row and column, grow, shrink, gap, justify-content, align-items) and inline text runs with per-span colour and size. Inline boxes get no own padding, margin or background, and lines are top-aligned (no baseline). Floats only as one top row (text does not wrap beside them), no flex-basis or wrapping, no positioning or grid, and no images.
 - Pages taller than 16,384 px are cut at that height.
-- No JavaScript, no networking, no sandbox. Do not open untrusted pages yet.
+- No JavaScript, no sandbox. Do not open untrusted pages yet. Pages are fetched with certificate checks always on; the shell takes an https URL in place of a file.
 
 ## Build and test
 
@@ -72,7 +72,7 @@ Each stage must work on Linux, macOS and Windows before the next starts.
 | 3 | Fonts and text; desktop window on Linux, macOS, Windows | in review |
 | 4 | Android app (NativeActivity) that draws the page; emulator check in CI | in review |
 | 4b | Basic flex layout, inline text runs, a top row of floats | in review |
-| 5 | JavaScript, networking and the security sandbox | planned, not scoped |
+| 5 | Networking: fetch http and https pages (shell only; URL bar and Android fetch next); JavaScript and the sandbox later | in review |
 
 Speed and memory targets are set only after the Chromium baseline run.
 
