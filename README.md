@@ -87,3 +87,4 @@ cargo clippy --workspace --all-targets -- -D warnings
 ## License
 
 MIT. See [LICENSE](LICENSE) and [NOTICE](NOTICE) for reused third-party code.
+Every third-party crate and its license is listed in [DEPENDENCIES.md](DEPENDENCIES.md).

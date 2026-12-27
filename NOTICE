@@ -9,7 +9,7 @@ None yet. Slice 0 is written from scratch and uses no Chromium source.
 
 Dependencies (used as crates, not copied into this repository; each keeps its
 own license):
-- html5ever 0.40 (HTML parsing), MIT OR Apache-2.0.
+- html5ever 0.40 (HTML parsing), MIT OR Apache-2.0. Full list: DEPENDENCIES.md.
 - markup5ever_rcdom 0.40 (parser DOM), MIT OR Apache-2.0.
 - Chromium is used only as a measurement baseline, not as a source of code.
   If any Chromium BSD-licensed file is ever copied in, its copyright notice
