@@ -2,7 +2,7 @@
 //! no switch to turn that off. Redirects are followed up to five times.
 
 use std::io::{ErrorKind, Read, Write};
-use std::net::TcpStream;
+use std::net::{TcpStream, ToSocketAddrs};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -127,7 +127,12 @@ fn location(status: u16, headers: &[(String, String)]) -> Option<String> {
 type Response = (u16, Vec<(String, String)>, Vec<u8>);
 
 fn request(url: &Url) -> Result<Response, String> {
-    let tcp = TcpStream::connect((url.host.as_str(), url.port))
+    let addr = (url.host.as_str(), url.port)
+        .to_socket_addrs()
+        .map_err(|e| format!("resolve {}: {e}", url.host))?
+        .next()
+        .ok_or_else(|| format!("no address for {}", url.host))?;
+    let tcp = TcpStream::connect_timeout(&addr, TIMEOUT)
         .map_err(|e| format!("connect {}:{}: {e}", url.host, url.port))?;
     tcp.set_read_timeout(Some(TIMEOUT)).ok();
     tcp.set_write_timeout(Some(TIMEOUT)).ok();

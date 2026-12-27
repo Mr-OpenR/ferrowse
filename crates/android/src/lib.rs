@@ -173,31 +173,35 @@ impl Worker {
                 self.window = window;
                 let width = ndk_sys::ANativeWindow_getWidth(window).max(1) as u32;
                 let font = text::Font::system();
-                // shortcut: the fetch blocks this worker until it finishes or times out.
-                let bytes = match net::fetch(HOME_URL) {
-                    Ok(page) if page.status < 400 => {
-                        log(&format!("fetched {} bytes", page.body.len()));
-                        page.body
-                    }
-                    Ok(page) => {
-                        log(&format!(
-                            "fetch answered {}, drawing the bundled page",
-                            page.status
-                        ));
-                        HTML.to_vec()
-                    }
-                    Err(e) => {
-                        log(&format!("fetch failed, drawing the bundled page: {e}"));
-                        HTML.to_vec()
-                    }
-                };
-                let images = |src: &str| {
-                    let url = net::join(HOME_URL, src).ok()?;
-                    net::fetch(&url).ok().map(|page| page.body)
-                };
-                self.page = Some(engine::render_with(&bytes, width, font.as_ref(), &images));
+                // Draw the bundled page at once, so the window is never blank. Then try
+                // the home page; if it loads, draw that instead.
+                self.page = Some(engine::render(HTML, width, font.as_ref()));
                 self.top = 0.0;
                 self.draw();
+                // shortcut: the fetch blocks this worker until it finishes or times out;
+                // touch input waits meanwhile. Move it to its own thread when that matters.
+                match net::fetch(HOME_URL) {
+                    Ok(page) if page.status < 400 => {
+                        log(&format!("fetched {} bytes", page.body.len()));
+                        let images = |src: &str| {
+                            let url = net::join(HOME_URL, src).ok()?;
+                            net::fetch(&url).ok().map(|page| page.body)
+                        };
+                        self.page = Some(engine::render_with(
+                            &page.body,
+                            width,
+                            font.as_ref(),
+                            &images,
+                        ));
+                        self.top = 0.0;
+                        self.draw();
+                    }
+                    Ok(page) => log(&format!(
+                        "fetch answered {}, keeping the bundled page",
+                        page.status
+                    )),
+                    Err(e) => log(&format!("fetch failed, keeping the bundled page: {e}")),
+                }
             }
             Msg::WindowGone => {
                 self.window = ptr::null_mut();
