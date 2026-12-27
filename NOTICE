@@ -7,8 +7,10 @@ Reused third-party code
 -----------------------
 None yet. Slice 0 is written from scratch and uses no Chromium source.
 
-Planned reuse (not yet added; each entry must keep the upstream notice):
-- html5ever (HTML parsing): check its license on crates.io before adding.
+Dependencies (used as crates, not copied into this repository; each keeps its
+own license):
+- html5ever 0.40 (HTML parsing), MIT OR Apache-2.0.
+- markup5ever_rcdom 0.40 (parser DOM), MIT OR Apache-2.0.
 - Chromium is used only as a measurement baseline, not as a source of code.
   If any Chromium BSD-licensed file is ever copied in, its copyright notice
   "Copyright 2015 The Chromium Authors" and the BSD license text must be kept
