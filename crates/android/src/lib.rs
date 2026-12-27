@@ -77,6 +77,7 @@ pub unsafe extern "C" fn ANativeActivity_onCreate(
     (*callbacks).onNativeWindowDestroyed = Some(on_window_destroyed);
     (*callbacks).onInputQueueCreated = Some(on_input_queue_created);
     (*callbacks).onInputQueueDestroyed = Some(on_input_queue_destroyed);
+    log("activity created");
     std::thread::spawn(worker);
 }
 
@@ -136,6 +137,9 @@ fn worker() {
             .lock()
             .map(|mut queue| queue.drain(..).collect())
             .unwrap_or_default();
+        if !pending.is_empty() {
+            log(&format!("applying {} message(s)", pending.len()));
+        }
         for msg in pending {
             // SAFETY: see Msg; the pointers are valid until their *Gone message.
             unsafe { state.apply(msg) };
