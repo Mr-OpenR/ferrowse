@@ -1,0 +1,10 @@
+[package]
+name = "shell"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Command-line entry point for ferrowse"
+
+[dependencies]
+dom = { path = "../dom" }

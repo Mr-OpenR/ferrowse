@@ -1,0 +1,18 @@
+ferrowse
+Copyright (c) 2026 Muhammad Rehan Saghir
+
+This project's own code is released under the MIT License (see LICENSE).
+
+Reused third-party code
+-----------------------
+None yet. Slice 0 is written from scratch and uses no Chromium source.
+
+Planned reuse (not yet added; each entry must keep the upstream notice):
+- html5ever (HTML parsing): check its license on crates.io before adding.
+- Chromium is used only as a measurement baseline, not as a source of code.
+  If any Chromium BSD-licensed file is ever copied in, its copyright notice
+  "Copyright 2015 The Chromium Authors" and the BSD license text must be kept
+  in that file and listed here.
+
+Trademarks: "Chrome" and "Chromium" are not licensed by this project and are
+not used to name it.
