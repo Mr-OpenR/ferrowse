@@ -53,7 +53,7 @@ examples/      sample pages
 
 ## Address bar
 
-The desktop window has an address bar. Press Ctrl+L (Cmd+L on macOS), type a URL, and press Enter. Text without a scheme is loaded as https. Escape cancels the edit.
+The desktop window has an address bar. Press Ctrl+L (Cmd+L on macOS), type a URL, and press Enter. Text without a scheme is loaded as https. Escape cancels the edit. Alt+Left and Alt+Right go back and forward through the pages you loaded in this window.
 The key handling was not checked on a real display, so treat it as unverified until someone tries it.
 
 ## Build and test

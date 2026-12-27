@@ -1,7 +1,8 @@
 //! Desktop window for ferrowse, built on minifb (used under its MIT option).
 //! A URL bar sits above the page. Ctrl+L (or Cmd+L) edits the address, Enter loads it,
 //! and Escape cancels the edit. Otherwise the page scrolls with the mouse wheel,
-//! a left-button drag, or the arrow, page and home/end keys. Escape closes the window.
+//! a left-button drag, or the arrow, page and home/end keys. Alt+Left and Alt+Right go
+//! back and forward. Escape closes the window.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -22,6 +23,40 @@ pub trait Pages {
     fn load(&mut self, url: &str) -> Result<Canvas, String>;
     /// Draw the address bar with `text`, `width` px wide and `BAR_H` px tall.
     fn bar(&mut self, text: &str, width: u32) -> Canvas;
+}
+
+/// Pages visited in this window, with a cursor on the current one.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct History {
+    urls: Vec<String>,
+    at: usize,
+}
+
+impl History {
+    pub fn new(url: &str) -> Self {
+        History {
+            urls: vec![url.to_string()],
+            at: 0,
+        }
+    }
+
+    /// A new page replaces the forward pages.
+    pub fn push(&mut self, url: &str) {
+        self.urls.truncate(self.at + 1);
+        self.urls.push(url.to_string());
+        self.at += 1;
+    }
+
+    /// The page `delta` steps away from the current one (-1 is back), if there is one.
+    pub fn at_offset(&self, delta: isize) -> Option<&str> {
+        let index = self.at.checked_add_signed(delta)?;
+        self.urls.get(index).map(String::as_str)
+    }
+
+    /// Move the cursor by `delta` steps. Only call this for a step that exists.
+    pub fn move_by(&mut self, delta: isize) {
+        self.at = self.at.checked_add_signed(delta).unwrap_or(self.at);
+    }
 }
 
 /// Collects typed characters for the address bar.
@@ -46,6 +81,7 @@ pub fn show(first: &Canvas, url: &str, title: &str, pages: &mut dyn Pages) -> Re
 
     let mut page = first.clone();
     let mut page_url = url.to_string();
+    let mut history = History::new(url);
     let mut top = 0f32;
     let mut drag_y: Option<f32> = None;
     let mut editing = false;
@@ -71,6 +107,30 @@ pub fn show(first: &Canvas, url: &str, title: &str, pages: &mut dyn Pages) -> Re
             address = page_url.clone();
             typed.borrow_mut().clear();
         }
+        let alt = window.is_key_down(Key::LeftAlt) || window.is_key_down(Key::RightAlt);
+        let step = if !alt {
+            None
+        } else if window.is_key_pressed(Key::Left, KeyRepeat::No) {
+            Some(-1)
+        } else if window.is_key_pressed(Key::Right, KeyRepeat::No) {
+            Some(1)
+        } else {
+            None
+        };
+        if let Some(delta) = step {
+            if let Some(url) = history.at_offset(delta).map(str::to_string) {
+                match pages.load(&url) {
+                    Ok(next) => {
+                        history.move_by(delta);
+                        page = next;
+                        page_url = url;
+                        top = 0.0;
+                        error = None;
+                    }
+                    Err(e) => error = Some(e),
+                }
+            }
+        }
         if editing {
             for code in typed.borrow_mut().drain(..) {
                 if let Some(c) = char::from_u32(code).filter(|c| !c.is_control()) {
@@ -88,6 +148,7 @@ pub fn show(first: &Canvas, url: &str, title: &str, pages: &mut dyn Pages) -> Re
                 };
                 match pages.load(&target) {
                     Ok(next) => {
+                        history.push(&target);
                         page = next;
                         page_url = target;
                         top = 0.0;
@@ -176,5 +237,25 @@ fn scroll_keys(window: &minifb::Window, top: &mut f32, view_h: u32) {
     }
     if window.is_key_pressed(Key::End, KeyRepeat::No) {
         *top = f32::MAX;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn steps_back_and_forward_and_drops_forward_pages_on_push() {
+        let mut h = History::new("a");
+        h.push("b");
+        h.push("c");
+        assert_eq!(h.at_offset(-1), Some("b"));
+        assert_eq!(h.at_offset(1), None);
+        h.move_by(-2);
+        assert_eq!(h.at_offset(-1), None);
+        assert_eq!(h.at_offset(1), Some("b"));
+        h.push("d");
+        assert_eq!(h.at_offset(1), None);
+        assert_eq!(h.at_offset(-1), Some("a"));
     }
 }
