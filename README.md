@@ -2,7 +2,7 @@
 
 A small web renderer written in Rust, released under the MIT License.
 
-**Status: stage 2 (in review).** `ferrowse <file.html>` parses a local HTML file,
+**Status: stage 2.** `ferrowse <file.html>` parses a local HTML file,
 applies its `<style>` rules, lays it out and writes a PNG. There is no window
 yet, and text is drawn as placeholder bars until fonts arrive (stage 3).
 
@@ -62,7 +62,7 @@ Each stage must work on Linux, macOS and Windows before the next starts.
 |---|---|---|
 | 0 | Workspace, DOM tree, CI on Linux | done |
 | 1 | Open a local HTML file and print its DOM tree; CI on Linux, macOS, Windows | done |
-| 2 | CSS parsing, block layout, PNG output with golden tests | in review |
+| 2 | CSS parsing, block layout, PNG output with golden tests | done |
 | 3 | Fonts and text, then a desktop window (Linux, macOS, Windows) | planned |
 | 4 | Android build and app package | planned, see below |
 | 5 | JavaScript, networking and the security sandbox | planned, not scoped |
