@@ -77,8 +77,12 @@ jobs:
             adb shell dumpsys window | grep -E "mCurrentFocus" || true
             adb shell input tap $((w / 2)) $((h / 2))
             sleep 1
+            echo "--- dumpsys input before the swipe"
+            adb shell dumpsys input | grep -iE "focus|ferrowse|NativeActivity|touch|input channel" | head -n 80 || true
             adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 4)) 300
             sleep 3
+            echo "--- dumpsys input after the swipe"
+            adb shell dumpsys input | grep -iE "focus|ferrowse|NativeActivity|touch|input channel|motion" | head -n 120 || true
             adb shell dumpsys window | grep -E "mCurrentFocus" || true
             adb logcat -d -s ferrowse > ferrowse.log
             cat ferrowse.log
