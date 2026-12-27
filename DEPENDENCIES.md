@@ -40,6 +40,9 @@ Where a crate is dual-licensed "MIT OR Apache-2.0", ferrowse uses it under the M
 | hashbrown | 0.15.5 | MIT OR Apache-2.0 | via fontdue |
 | html5ever | 0.40.1 | MIT OR Apache-2.0 | HTML5 parser (stage 1) |
 | itoa | 1.0.19 | MIT OR Apache-2.0 | via minifb |
+| jni-sys | 0.3.1 | MIT OR Apache-2.0 | JNI types, via ndk-sys (Android builds only) |
+| jni-sys | 0.4.1 | MIT OR Apache-2.0 | JNI types, via ndk-sys (Android builds only) |
+| jni-sys-macros | 0.4.1 | MIT OR Apache-2.0 | via ndk-sys |
 | js-sys | 0.3.108 | MIT OR Apache-2.0 | via minifb |
 | lazy_static | 1.5.1 | MIT OR Apache-2.0 | via minifb |
 | libc | 0.2.192 | MIT OR Apache-2.0 | system calls, via parking_lot |
@@ -53,6 +56,7 @@ Where a crate is dual-licensed "MIT OR Apache-2.0", ferrowse uses it under the M
 | markup5ever_rcdom | 0.40.1+unofficial | MIT OR Apache-2.0 | parser tree sink, converted into our DOM |
 | memchr | 2.8.4 | Unlicense OR MIT | byte search, via html5ever |
 | minifb | 0.29.1 | MIT OR Apache-2.0 | desktop window (stage 3), MIT option used |
+| ndk-sys | 0.6.0+11769913 | MIT OR Apache-2.0 | Android NDK bindings (crates/android, Android builds only) |
 | new_debug_unreachable | 1.0.6 | MIT | tendril dependency |
 | once_cell | 1.21.4 | MIT OR Apache-2.0 | via minifb |
 | orbclient | 0.4.6 | MIT | via minifb |
@@ -89,6 +93,7 @@ Where a crate is dual-licensed "MIT OR Apache-2.0", ferrowse uses it under the M
 | smallvec | 1.16.7 | MIT OR Apache-2.0 | small vectors, via html5ever |
 | string_cache | 0.11.0 | MIT OR Apache-2.0 | html5ever dependency |
 | string_cache_codegen | 0.11.2 | MIT OR Apache-2.0 | build-time codegen for string_cache |
+| syn | 2.0.119 | MIT OR Apache-2.0 | build-time, proc macros |
 | syn | 3.0.10 | MIT OR Apache-2.0 | build-time, proc macros |
 | tempfile | 3.27.0 | MIT OR Apache-2.0 | via minifb |
 | tendril | 0.5.1 | MIT OR Apache-2.0 | html5ever dependency |
@@ -121,6 +126,13 @@ Where a crate is dual-licensed "MIT OR Apache-2.0", ferrowse uses it under the M
 | xcursor | 0.3.12 | MIT | via minifb |
 | xml5ever | 0.40.0 | MIT OR Apache-2.0 | html5ever dependency |
 | zmij | 1.0.23 | MIT | via minifb |
+
+## Build and CI tools (not linked into ferrowse)
+
+- **cargo-ndk** 4.1.2, Apache-2.0 OR MIT: builds the Android library in CI.
+- **Gradle 8.7 and AGP 8.5.2**, Apache-2.0: build the APK in CI and locally.
+- **gradle/actions/setup-gradle**, MIT, and **actions/setup-java**, MIT: CI setup actions.
+- **reactivecircus/android-emulator-runner**, MIT: runs the APK on an emulator in CI.
 
 ## Chosen and why
 

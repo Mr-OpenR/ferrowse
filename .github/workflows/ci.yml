@@ -21,3 +21,55 @@ jobs:
         run: cargo test --workspace
       - name: Run shell on example page
         run: cargo run -p shell -- examples/hello.html --out target/ci-hello.png
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Add Android Rust targets
+        run: rustup target add aarch64-linux-android x86_64-linux-android
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Build native libraries
+        run: cargo ndk -t arm64-v8a -t x86_64 -o android/app/src/main/jniLibs build -p ferrowse-android --release
+      - name: Build APK
+        run: gradle -p android assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ferrowse-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+
+  android-emulator:
+    needs: android
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ferrowse-apk
+          path: apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run the app on an emulator and check it drew
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          script: |
+            adb install -r apk/app-debug.apk
+            adb logcat -c
+            adb shell am start -n dev.ferrowse/android.app.NativeActivity
+            sleep 15
+            adb logcat -d -s ferrowse
+            adb logcat -d -s ferrowse | grep -q "drew" && echo "ferrowse drew the page"

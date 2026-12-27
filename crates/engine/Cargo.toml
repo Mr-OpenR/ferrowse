@@ -1,0 +1,16 @@
+[package]
+name = "engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "ferrowse engine: parse, style, lay out and paint one page"
+
+[dependencies]
+css = { path = "../css" }
+dom = { path = "../dom" }
+layout = { path = "../layout" }
+paint = { path = "../paint" }
+text = { path = "../text" }
+html5ever = "0.40"
+markup5ever_rcdom = "0.40"

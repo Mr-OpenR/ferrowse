@@ -37,6 +37,8 @@ crates/layout  block layout, margins, padding, word-wrapped text lines
 crates/text    fonts (fontdue): loading, measuring, glyph rasterizing
 crates/paint   pixel canvas, box painting, PNG encoder
 crates/window  desktop window (minifb)
+crates/engine  parse, style, lay out and paint one page (shared)
+crates/android Android NativeActivity app (Android builds only)
 crates/shell   command-line entry point
 examples/      sample pages
 ```
@@ -68,30 +70,17 @@ Each stage must work on Linux, macOS and Windows before the next starts.
 | 1 | Open a local HTML file and print its DOM tree; CI on Linux, macOS, Windows | done |
 | 2 | CSS parsing, block layout, PNG output with golden tests | done |
 | 3 | Fonts and text; desktop window on Linux, macOS, Windows | in review |
-| 4 | Android build and app package | planned, see below |
+| 4 | Android app (NativeActivity) that draws the page; emulator check in CI | in review |
 | 5 | JavaScript, networking and the security sandbox | planned, not scoped |
 
 Speed and memory targets are set only after the Chromium baseline run.
 
 ### Android (stage 4)
 
-Needs before work starts:
-- Android NDK (r26 or later) and the SDK, with `ANDROID_NDK_HOME` set.
-- Rust targets: `aarch64-linux-android`, `armv7-linux-androideabi`,
-  `x86_64-linux-android`, installed with rustup.
-- `cargo-ndk` to build the shared library.
-- A window layer that runs on Android (for example winit with an Android
-  activity), and a Gradle project that packages the library as an APK.
-- An emulator or device to test. CI can build the APK; running it needs an
-  emulator job.
+The app is in `android/` and `crates/android`. It draws the example page once when
+its window is created. See [android/README.md](android/README.md) for the build steps.
+CI builds the APK and runs it on an emulator, then checks the log for `drew`.
 
-### Limits of stage 2
-
-- Without a system font, text is drawn as bars the width of the estimated text.
-- Lengths are px only. Margins apply to all four sides, and vertical margins do not collapse.
-- No floats, positioning, inline boxes beyond text runs, or images.
-- Pages taller than 16,384 px are cut at that height.
-- No JavaScript, no networking, no sandbox. Do not open untrusted pages yet.
 
 ## Build and test
 
