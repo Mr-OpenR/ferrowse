@@ -3,8 +3,9 @@
 Every third-party crate in the build, as of stage 1. Generated from `cargo metadata --locked`.
 Re-check this table whenever `Cargo.lock` changes.
 
-Rule: our own code is MIT. Dependencies must be MIT, or Apache-2.0 or BSD only when no
-MIT option exists. No GPL or other copyleft dependencies.
+Rule: our own code is MIT. Dependencies must be MIT, or Apache-2.0, BSD, Zlib or ISC only
+when no MIT option exists (Zlib and ISC allowed by decision, stage 3). No GPL or other
+copyleft dependencies.
 
 Where a crate is dual-licensed "MIT OR Apache-2.0", ferrowse uses it under the MIT terms.
 
@@ -24,7 +25,7 @@ Where a crate is dual-licensed "MIT OR Apache-2.0", ferrowse uses it under the M
 | errno | 0.3.15 | MIT OR Apache-2.0 | via minifb |
 | fastrand | 2.5.0 | Apache-2.0 OR MIT | random numbers, via tendril |
 | find-msvc-tools | 0.1.18 | MIT OR Apache-2.0 | via minifb |
-| foldhash | 0.1.5 | Zlib **check: needs Zlib or ISC** | via fontdue |
+| foldhash | 0.1.5 | Zlib | via fontdue |
 | fontdue | 0.9.5 | MIT OR Apache-2.0 OR Zlib | font rasterizer (stage 3), MIT option used |
 | futures | 0.3.34 | MIT OR Apache-2.0 | via minifb |
 | futures-channel | 0.3.34 | MIT OR Apache-2.0 | via minifb |
@@ -42,7 +43,7 @@ Where a crate is dual-licensed "MIT OR Apache-2.0", ferrowse uses it under the M
 | js-sys | 0.3.108 | MIT OR Apache-2.0 | via minifb |
 | lazy_static | 1.5.1 | MIT OR Apache-2.0 | via minifb |
 | libc | 0.2.192 | MIT OR Apache-2.0 | system calls, via parking_lot |
-| libloading | 0.8.9 | ISC **check: needs Zlib or ISC** | via minifb |
+| libloading | 0.8.9 | ISC | via minifb |
 | libm | 0.2.16 | MIT | via fontdue |
 | libredox | 0.1.25 | MIT | via minifb |
 | linux-raw-sys | 0.12.1 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | via minifb |
@@ -141,16 +142,15 @@ Where a crate is dual-licensed "MIT OR Apache-2.0", ferrowse uses it under the M
   allowed list, so the shell loads a system font (see `SYSTEM_FONTS` in `crates/text`) or a
   file given with `--font`. If no font is found, text is drawn as bars.
 
-### Needs a decision
+### Accepted by decision: Zlib and ISC
 
-These transitive crates are not MIT, Apache-2.0 or BSD. All are permissive, none are
-copyleft, but our rule does not list them:
+The project chose to allow these permissive licenses. None are copyleft:
 
-| Crate | License | Pulled in by | Options |
-|---|---|---|---|
-| foldhash 0.1.5 | Zlib | fontdue (via hashbrown) | accept Zlib, or replace fontdue with our own rasterizer over ttf-parser |
-| sdl2-sys 0.38.1 | MIT AND Zlib | minifb (via orbclient) | accept, or replace minifb with direct platform window code |
-| libloading 0.8.9 | ISC | minifb (via dlib) | accept ISC (BSD-like), or the same replacement as above |
+| Crate | License | Pulled in by |
+|---|---|---|
+| foldhash 0.1.5 | Zlib | fontdue (via hashbrown) |
+| sdl2-sys 0.38.1 | MIT AND Zlib | minifb (via orbclient) |
+| libloading 0.8.9 | ISC | minifb (via dlib) |
 
 ## Stage 2: no new dependencies
 
