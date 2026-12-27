@@ -71,5 +71,10 @@ jobs:
             adb logcat -c
             adb shell am start -n dev.ferrowse/android.app.NativeActivity
             sleep 15
-            adb logcat -d -s ferrowse
-            adb logcat -d -s ferrowse | grep -q "drew" && echo "ferrowse drew the page"
+            adb shell input swipe 500 1500 500 500 300
+            sleep 3
+            adb logcat -d -s ferrowse > ferrowse.log
+            cat ferrowse.log
+            grep -q "drew" ferrowse.log
+            grep -q "scrolled to" ferrowse.log
+            echo "ferrowse drew the page and scrolled on touch"

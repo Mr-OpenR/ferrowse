@@ -43,6 +43,21 @@ impl Canvas {
         }
     }
 
+    /// The RGBA bytes of row `y`, or None past the bottom of the canvas.
+    pub fn row(&self, y: u32) -> Option<&[u8]> {
+        if y >= self.height {
+            return None;
+        }
+        let stride = self.width as usize * 4;
+        let start = y as usize * stride;
+        self.pixels.get(start..start + stride)
+    }
+
+    /// Largest scroll offset that still leaves a view of `view_height` rows full of page.
+    pub fn max_scroll(&self, view_height: u32) -> u32 {
+        self.height.saturating_sub(view_height)
+    }
+
     /// Fill a rectangle, clipped to the canvas.
     pub fn fill_rect(&mut self, x: f32, y: f32, w: f32, h: f32, color: Color) {
         let x0 = (x.round().max(0.0) as u32).min(self.width);

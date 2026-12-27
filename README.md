@@ -47,7 +47,7 @@ examples/      sample pages
 
 - Without a system font, text is drawn as bars the width of the estimated text.
 - Lengths are px only. Margins apply to all four sides, and vertical margins do not collapse.
-- No floats, positioning, inline boxes beyond text runs, or images.
+- Layout is block flow only: no floats, positioning, flex or grid, and no images.
 - Pages taller than 16,384 px are cut at that height.
 - No JavaScript, no networking, no sandbox. Do not open untrusted pages yet.
 

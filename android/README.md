@@ -16,6 +16,6 @@ an emulator, then open ferrowse. The app logs `drew WIDTHxHEIGHT` under the tag 
 
 ## Notes
 
-- The app has no touch or input handling yet. It draws once when the window is created.
+- Drag with one finger to scroll the page. It draws when the window is created and on each scroll.
 - Text uses `/system/fonts/Roboto-Regular.ttf`, which is on every Android device.
 - Build environment for emulator tests: see `.github/workflows/ci.yml`, job `android-emulator`.
