@@ -80,7 +80,12 @@ pub unsafe extern "C" fn ANativeActivity_onCreate(
     (*callbacks).onInputQueueCreated = Some(on_input_queue_created);
     (*callbacks).onInputQueueDestroyed = Some(on_input_queue_destroyed);
     log("activity created");
-    std::thread::spawn(worker);
+    // The activity can be created more than once in a process. Two workers would
+    // split the messages, so the window and the input queue could land on different threads.
+    static WORKER: std::sync::Once = std::sync::Once::new();
+    WORKER.call_once(|| {
+        std::thread::spawn(worker);
+    });
 }
 
 unsafe extern "C" fn on_window_created(
