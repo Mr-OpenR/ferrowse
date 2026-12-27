@@ -9,3 +9,4 @@ description = "ferrowse paint stage"
 [dependencies]
 css = { path = "../css" }
 layout = { path = "../layout" }
+text = { path = "../text" }

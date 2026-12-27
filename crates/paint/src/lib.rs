@@ -3,6 +3,7 @@
 
 use css::Color;
 use layout::{BoxKind, LayoutBox};
+use text::Font;
 
 /// RGBA8 pixels, row by row. Always at least 1x1.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -27,6 +28,21 @@ impl Canvas {
         }
     }
 
+    /// Blend `color` over the pixel at (x, y) with coverage `alpha` (0-255). Off-canvas pixels are ignored.
+    pub fn blend(&mut self, x: i64, y: i64, color: Color, alpha: u8) {
+        if x < 0 || y < 0 || x >= i64::from(self.width) || y >= i64::from(self.height) {
+            return;
+        }
+        let i = ((y as u32 * self.width + x as u32) * 4) as usize;
+        let a = u32::from(alpha);
+        for (dst, src) in self.pixels[i..i + 3]
+            .iter_mut()
+            .zip([color.r, color.g, color.b])
+        {
+            *dst = ((u32::from(*dst) * (255 - a) + u32::from(src) * a) / 255) as u8;
+        }
+    }
+
     /// Fill a rectangle, clipped to the canvas.
     pub fn fill_rect(&mut self, x: f32, y: f32, w: f32, h: f32, color: Color) {
         let x0 = (x.round().max(0.0) as u32).min(self.width);
@@ -42,8 +58,9 @@ impl Canvas {
     }
 }
 
-/// Paint a layout tree in document order.
-pub fn paint(canvas: &mut Canvas, layout_box: &LayoutBox) {
+/// Paint a layout tree in document order. Text is drawn with `font`, or as
+/// placeholder bars when there is no font.
+pub fn paint(canvas: &mut Canvas, layout_box: &LayoutBox, font: Option<&Font>) {
     if let Some(bg) = layout_box.background {
         canvas.fill_rect(
             layout_box.x,
@@ -53,18 +70,50 @@ pub fn paint(canvas: &mut Canvas, layout_box: &LayoutBox) {
             bg,
         );
     }
-    if let BoxKind::Line { color, .. } = &layout_box.kind {
-        // Placeholder: a bar the width of the text, until fonts exist.
-        canvas.fill_rect(
-            layout_box.x,
-            layout_box.y + layout_box.height * 0.3,
-            layout_box.width,
-            layout_box.height * 0.4,
-            *color,
-        );
+    if let BoxKind::Line { text, color, size } = &layout_box.kind {
+        match font {
+            Some(font) => {
+                let baseline = layout_box.y + font.ascent(*size);
+                draw_text(canvas, font, text, layout_box.x, baseline, *size, *color);
+            }
+            None => canvas.fill_rect(
+                layout_box.x,
+                layout_box.y + layout_box.height * 0.3,
+                layout_box.width,
+                layout_box.height * 0.4,
+                *color,
+            ),
+        }
     }
     for child in &layout_box.children {
-        paint(canvas, child);
+        paint(canvas, child, font);
+    }
+}
+
+/// Draw one line of text: each glyph's coverage is blended over the canvas.
+fn draw_text(
+    canvas: &mut Canvas,
+    font: &Font,
+    text: &str,
+    x: f32,
+    baseline: f32,
+    size: f32,
+    color: Color,
+) {
+    let mut pen = x;
+    for c in text.chars() {
+        let (metrics, coverage) = font.raster(c, size);
+        let left = (pen + metrics.xmin as f32).round() as i64;
+        let top = (baseline - (metrics.ymin as f32 + metrics.height as f32)).round() as i64;
+        for row in 0..metrics.height {
+            for col in 0..metrics.width {
+                let alpha = coverage[row * metrics.width + col];
+                if alpha > 0 {
+                    canvas.blend(left + col as i64, top + row as i64, color, alpha);
+                }
+            }
+        }
+        pen += metrics.advance_width;
     }
 }
 

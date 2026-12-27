@@ -11,5 +11,7 @@ css = { path = "../css" }
 dom = { path = "../dom" }
 layout = { path = "../layout" }
 paint = { path = "../paint" }
+text = { path = "../text" }
+window = { path = "../window" }
 html5ever = "0.40"
 markup5ever_rcdom = "0.40"

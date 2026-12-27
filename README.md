@@ -23,6 +23,8 @@ Chromium on the same machine. Until then there are no numbers to claim.
 ```
 cargo run -p shell -- examples/hello.html                 # writes hello.png
 cargo run -p shell -- examples/hello.html --out page.png --width 1024
+cargo run -p shell -- examples/hello.html --window        # show it in a window (Esc closes)
+cargo run -p shell -- examples/hello.html --font path/to/font.ttf
 cargo run -p shell -- examples/hello.html --tree          # print the DOM instead
 ```
 
@@ -32,14 +34,16 @@ cargo run -p shell -- examples/hello.html --tree          # print the DOM instea
 crates/dom     DOM tree
 crates/css     CSS parser, selectors, cascade (px lengths, a few properties)
 crates/layout  block layout, margins, padding, word-wrapped text lines
-crates/paint   pixel canvas, box painting, PNG encoder (no dependencies)
+crates/text    fonts (fontdue): loading, measuring, glyph rasterizing
+crates/paint   pixel canvas, box painting, PNG encoder
+crates/window  desktop window (minifb)
 crates/shell   command-line entry point
 examples/      sample pages
 ```
 
 ### Limits of stage 2
 
-- Text is drawn as bars the width of the estimated text. Real glyphs need fonts (stage 3).
+- Without a system font, text is drawn as bars the width of the estimated text.
 - Lengths are px only. Margins apply to all four sides, and vertical margins do not collapse.
 - No floats, positioning, inline boxes beyond text runs, or images.
 - Pages taller than 16,384 px are cut at that height.
@@ -63,7 +67,7 @@ Each stage must work on Linux, macOS and Windows before the next starts.
 | 0 | Workspace, DOM tree, CI on Linux | done |
 | 1 | Open a local HTML file and print its DOM tree; CI on Linux, macOS, Windows | done |
 | 2 | CSS parsing, block layout, PNG output with golden tests | done |
-| 3 | Fonts and text, then a desktop window (Linux, macOS, Windows) | planned |
+| 3 | Fonts and text; desktop window on Linux, macOS, Windows | in review |
 | 4 | Android build and app package | planned, see below |
 | 5 | JavaScript, networking and the security sandbox | planned, not scoped |
 
@@ -83,7 +87,7 @@ Needs before work starts:
 
 ### Limits of stage 2
 
-- Text is drawn as bars the width of the estimated text. Real glyphs need fonts (stage 3).
+- Without a system font, text is drawn as bars the width of the estimated text.
 - Lengths are px only. Margins apply to all four sides, and vertical margins do not collapse.
 - No floats, positioning, inline boxes beyond text runs, or images.
 - Pages taller than 16,384 px are cut at that height.

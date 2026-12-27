@@ -1,0 +1,11 @@
+[package]
+name = "window"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Desktop window for ferrowse"
+
+[dependencies]
+minifb = "0.29"
+paint = { path = "../paint" }

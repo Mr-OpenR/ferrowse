@@ -1,22 +1,38 @@
 //! Layout for ferrowse: block flow, margins, padding, explicit sizes and
 //! word-wrapped text lines. Simplified on purpose: no margin collapsing,
-//! no floats, no positioning. Text width is an estimate (see CHAR_WIDTH).
+//! no floats, no positioning. Text width comes from a TextMeasure (fonts, or an estimate).
 
 use css::{Color, ComputedStyle, Display, Stylesheet};
 use dom::{Node, NodeKind};
 
-/// Shortcut: glyph width estimated as a fraction of the font size, until real font metrics exist.
+/// Glyph width as a fraction of the font size, used only by `Estimate`.
 const CHAR_WIDTH: f32 = 0.5;
 /// Line height as a multiple of the font size.
 const LINE_HEIGHT: f32 = 1.25;
 
+/// Measures text so layout can wrap it. Fonts implement this; `Estimate` does without one.
+pub trait TextMeasure {
+    /// Width in px of `text` at font size `size` px.
+    fn width(&self, text: &str, size: f32) -> f32;
+}
+
+/// Width estimate with no font: every character is `CHAR_WIDTH` em wide.
+pub struct Estimate;
+
+impl TextMeasure for Estimate {
+    fn width(&self, text: &str, size: f32) -> f32 {
+        text.chars().count() as f32 * size * CHAR_WIDTH
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum BoxKind {
     Block,
-    /// One wrapped line of text.
+    /// One wrapped line of text, at font size `size` px.
     Line {
         text: String,
         color: Color,
+        size: f32,
     },
 }
 
@@ -33,10 +49,16 @@ pub struct LayoutBox {
 }
 
 /// Lay out the whole document into a viewport of the given width.
-pub fn layout(root: &Node, sheet: &Stylesheet, viewport_width: f32) -> LayoutBox {
+pub fn layout(
+    root: &Node,
+    sheet: &Stylesheet,
+    viewport_width: f32,
+    measure: &dyn TextMeasure,
+) -> LayoutBox {
     match block(
         root,
         sheet,
+        measure,
         &ComputedStyle::default(),
         0.0,
         0.0,
@@ -59,6 +81,7 @@ pub fn layout(root: &Node, sheet: &Stylesheet, viewport_width: f32) -> LayoutBox
 fn block(
     node: &Node,
     sheet: &Stylesheet,
+    measure: &dyn TextMeasure,
     parent: &ComputedStyle,
     x: f32,
     y: f32,
@@ -90,13 +113,14 @@ fn block(
                         cursor = flush_text(
                             &mut run,
                             &style,
+                            measure,
                             content_x,
                             cursor,
                             content_w,
                             &mut children,
                         );
                         if let Some((child_box, next)) =
-                            block(child, sheet, &style, content_x, cursor, content_w)
+                            block(child, sheet, measure, &style, content_x, cursor, content_w)
                         {
                             children.push(child_box);
                             cursor = next;
@@ -110,6 +134,7 @@ fn block(
     cursor = flush_text(
         &mut run,
         &style,
+        measure,
         content_x,
         cursor,
         content_w,
@@ -134,31 +159,31 @@ fn block(
 fn flush_text(
     run: &mut String,
     style: &ComputedStyle,
+    measure: &dyn TextMeasure,
     x: f32,
     y: f32,
     width: f32,
     out: &mut Vec<LayoutBox>,
 ) -> f32 {
     let text = std::mem::take(run);
-    let line_h = style.font_size * LINE_HEIGHT;
-    let char_w = style.font_size * CHAR_WIDTH;
-    let max_chars = ((width / char_w).floor() as usize).max(1);
+    let size = style.font_size;
+    let line_h = size * LINE_HEIGHT;
 
+    // Greedy wrap: add words while the measured line still fits.
     let mut lines: Vec<String> = Vec::new();
     let mut line = String::new();
     for word in text.split_whitespace() {
-        let next_len = if line.is_empty() {
-            word.chars().count()
+        let candidate = if line.is_empty() {
+            word.to_string()
         } else {
-            line.chars().count() + 1 + word.chars().count()
+            format!("{line} {word}")
         };
-        if !line.is_empty() && next_len > max_chars {
+        if !line.is_empty() && measure.width(&candidate, size) > width {
             lines.push(std::mem::take(&mut line));
+            line.push_str(word);
+        } else {
+            line = candidate;
         }
-        if !line.is_empty() {
-            line.push(' ');
-        }
-        line.push_str(word);
     }
     if !line.is_empty() {
         lines.push(line);
@@ -166,15 +191,16 @@ fn flush_text(
 
     let mut cursor = y;
     for line in lines {
-        let chars = line.chars().count() as f32;
+        let line_w = measure.width(&line, size).min(width);
         out.push(LayoutBox {
             kind: BoxKind::Line {
                 text: line,
                 color: style.color,
+                size,
             },
             x,
             y: cursor,
-            width: (chars * char_w).min(width),
+            width: line_w,
             height: line_h,
             background: None,
             children: Vec::new(),
@@ -199,7 +225,7 @@ mod tests {
         let mut doc = Node::new(NodeKind::Document);
         doc.append(el("div"));
         doc.append(el("div"));
-        let root = layout(&doc, &sheet, 200.0);
+        let root = layout(&doc, &sheet, 200.0, &Estimate);
         assert_eq!(root.children.len(), 2);
         assert_eq!(root.children[0].height, 50.0);
         assert_eq!(root.children[1].y, 50.0);
@@ -210,7 +236,7 @@ mod tests {
         let mut doc = Node::new(NodeKind::Document);
         doc.append(Node::text("aaa bbb ccc ddd"));
         // 40px at 16px font: 8px per char, so 5 chars per line; "aaa bbb" is 7.
-        let root = layout(&doc, &css::parse(""), 40.0);
+        let root = layout(&doc, &css::parse(""), 40.0, &Estimate);
         assert_eq!(root.children.len(), 4);
         assert!(root.children.iter().all(|line| line.width <= 40.0));
     }
@@ -219,7 +245,7 @@ mod tests {
     fn display_none_produces_no_box() {
         let mut doc = Node::new(NodeKind::Document);
         doc.append(el("p"));
-        let root = layout(&doc, &css::parse("p { display: none }"), 100.0);
+        let root = layout(&doc, &css::parse("p { display: none }"), 100.0, &Estimate);
         assert!(root.children.is_empty());
     }
 
@@ -228,7 +254,7 @@ mod tests {
         let mut doc = Node::new(NodeKind::Document);
         doc.append(el("div"));
         let sheet = css::parse("div { margin: 10px; padding: 5px; height: 20px }");
-        let root = layout(&doc, &sheet, 100.0);
+        let root = layout(&doc, &sheet, 100.0, &Estimate);
         let b = &root.children[0];
         assert_eq!((b.x, b.y), (10.0, 10.0));
         assert_eq!(b.width, 80.0);

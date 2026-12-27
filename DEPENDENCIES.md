@@ -10,41 +10,116 @@ Where a crate is dual-licensed "MIT OR Apache-2.0", ferrowse uses it under the M
 
 | Crate | Version | License | Why it is here |
 |---|---|---|---|
+| allocator-api2 | 0.2.22 | MIT OR Apache-2.0 | via fontdue |
+| bitflags | 1.3.2 | MIT/Apache-2.0 | flags type, via html5ever |
+| bitflags | 2.13.2 | MIT OR Apache-2.0 | flags type, via html5ever |
+| bumpalo | 3.20.4 | MIT OR Apache-2.0 | via minifb |
+| cc | 1.16.0 | MIT OR Apache-2.0 | via minifb |
+| cfg-if | 1.0.5 | MIT OR Apache-2.0 | conditional compilation helper |
+| console_error_panic_hook | 0.1.7 | Apache-2.0/MIT | via minifb |
+| core_maths | 0.1.1 | MIT | via fontdue |
+| dlib | 0.5.3 | MIT | via minifb |
+| downcast-rs | 1.2.1 | MIT/Apache-2.0 | via minifb |
+| equivalent | 1.0.3 | Apache-2.0 OR MIT | via fontdue |
+| errno | 0.3.15 | MIT OR Apache-2.0 | via minifb |
+| fastrand | 2.5.0 | Apache-2.0 OR MIT | random numbers, via tendril |
+| find-msvc-tools | 0.1.18 | MIT OR Apache-2.0 | via minifb |
+| foldhash | 0.1.5 | Zlib **check: needs Zlib or ISC** | via fontdue |
+| fontdue | 0.9.5 | MIT OR Apache-2.0 OR Zlib | font rasterizer (stage 3), MIT option used |
+| futures | 0.3.34 | MIT OR Apache-2.0 | via minifb |
+| futures-channel | 0.3.34 | MIT OR Apache-2.0 | via minifb |
+| futures-core | 0.3.34 | MIT OR Apache-2.0 | via minifb |
+| futures-executor | 0.3.34 | MIT OR Apache-2.0 | via minifb |
+| futures-io | 0.3.34 | MIT OR Apache-2.0 | via minifb |
+| futures-macro | 0.3.34 | MIT OR Apache-2.0 | via minifb |
+| futures-sink | 0.3.34 | MIT OR Apache-2.0 | via minifb |
+| futures-task | 0.3.34 | MIT OR Apache-2.0 | via minifb |
+| futures-util | 0.3.34 | MIT OR Apache-2.0 | via minifb |
+| getrandom | 0.4.4 | MIT OR Apache-2.0 | via minifb |
+| hashbrown | 0.15.5 | MIT OR Apache-2.0 | via fontdue |
 | html5ever | 0.40.1 | MIT OR Apache-2.0 | HTML5 parser (stage 1) |
+| itoa | 1.0.19 | MIT OR Apache-2.0 | via minifb |
+| js-sys | 0.3.108 | MIT OR Apache-2.0 | via minifb |
+| lazy_static | 1.5.1 | MIT OR Apache-2.0 | via minifb |
+| libc | 0.2.192 | MIT OR Apache-2.0 | system calls, via parking_lot |
+| libloading | 0.8.9 | ISC **check: needs Zlib or ISC** | via minifb |
+| libm | 0.2.16 | MIT | via fontdue |
+| libredox | 0.1.25 | MIT | via minifb |
+| linux-raw-sys | 0.12.1 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | via minifb |
+| lock_api | 0.4.14 | MIT OR Apache-2.0 | parking_lot dependency |
+| log | 0.4.35 | MIT OR Apache-2.0 | logging facade used by html5ever |
 | markup5ever | 0.40.0 | MIT OR Apache-2.0 | html5ever dependency |
 | markup5ever_rcdom | 0.40.1+unofficial | MIT OR Apache-2.0 | parser tree sink, converted into our DOM |
-| xml5ever | 0.40.0 | MIT OR Apache-2.0 | html5ever dependency |
-| web_atoms | 0.3.0 | MIT OR Apache-2.0 | html5ever dependency |
-| string_cache | 0.11.0 | MIT OR Apache-2.0 | html5ever dependency |
-| string_cache_codegen | 0.11.2 | MIT OR Apache-2.0 | build-time codegen for string_cache |
-| tendril | 0.5.1 | MIT OR Apache-2.0 | html5ever dependency |
+| memchr | 2.8.4 | Unlicense OR MIT | byte search, via html5ever |
+| minifb | 0.29.1 | MIT OR Apache-2.0 | desktop window (stage 3), MIT option used |
+| new_debug_unreachable | 1.0.6 | MIT | tendril dependency |
+| once_cell | 1.21.4 | MIT OR Apache-2.0 | via minifb |
+| orbclient | 0.4.6 | MIT | via minifb |
+| parking_lot | 0.12.5 | MIT OR Apache-2.0 | locks, via string_cache |
+| parking_lot_core | 0.9.12 | MIT OR Apache-2.0 | parking_lot dependency |
 | phf | 0.14.0 | MIT | html5ever dependency |
 | phf_codegen | 0.14.0 | MIT | build-time codegen for phf |
 | phf_generator | 0.14.0 | MIT | phf dependency |
 | phf_shared | 0.14.0 | MIT | phf dependency |
+| pin-project-lite | 0.2.19 | Apache-2.0 OR MIT | via minifb |
+| pkg-config | 0.3.34 | MIT OR Apache-2.0 | via minifb |
+| plain | 0.2.3 | MIT/Apache-2.0 | via minifb |
 | precomputed-hash | 0.1.1 | MIT | string_cache dependency |
-| new_debug_unreachable | 1.0.6 | MIT | tendril dependency |
-| log | 0.4.35 | MIT OR Apache-2.0 | logging facade used by html5ever |
+| proc-macro2 | 1.0.112 | MIT OR Apache-2.0 | build-time, proc macros |
+| quick-xml | 0.41.0 | MIT | via minifb |
+| quote | 1.0.47 | MIT OR Apache-2.0 | build-time, proc macros |
+| r-efi | 7.2.0 | MIT OR Apache-2.0 OR LGPL-2.1-or-later | via minifb |
+| raw-window-handle | 0.6.2 | MIT OR Apache-2.0 OR Zlib | via minifb |
+| redox_syscall | 0.5.18 | MIT | parking_lot_core dependency |
+| redox_syscall | 0.9.5 | MIT | parking_lot_core dependency |
+| rustix | 1.1.7 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | via minifb |
+| rustversion | 1.0.23 | MIT OR Apache-2.0 | via minifb |
+| scoped-tls | 1.0.1 | MIT/Apache-2.0 | via minifb |
+| scopeguard | 1.2.0 | MIT OR Apache-2.0 | parking_lot dependency |
+| sdl2 | 0.38.1 | MIT | via minifb |
+| sdl2-sys | 0.38.1 | MIT AND Zlib | via minifb |
 | serde | 1.0.230 | MIT OR Apache-2.0 | serialization, via html5ever |
 | serde_core | 1.0.230 | MIT OR Apache-2.0 | serde dependency |
 | serde_derive | 1.0.230 | MIT OR Apache-2.0 | build-time derive for serde |
-| syn | 3.0.10 | MIT OR Apache-2.0 | build-time, proc macros |
-| quote | 1.0.47 | MIT OR Apache-2.0 | build-time, proc macros |
-| proc-macro2 | 1.0.112 | MIT OR Apache-2.0 | build-time, proc macros |
-| unicode-ident | 1.0.27 | (MIT OR Apache-2.0) AND Unicode-3.0 | build-time, identifier tables |
-| libc | 0.2.192 | MIT OR Apache-2.0 | system calls, via parking_lot |
-| parking_lot | 0.12.5 | MIT OR Apache-2.0 | locks, via string_cache |
-| parking_lot_core | 0.9.12 | MIT OR Apache-2.0 | parking_lot dependency |
-| lock_api | 0.4.14 | MIT OR Apache-2.0 | parking_lot dependency |
-| scopeguard | 1.2.0 | MIT OR Apache-2.0 | parking_lot dependency |
-| redox_syscall | 0.5.18 | MIT | parking_lot_core dependency |
-| windows-link | 0.2.1 | MIT OR Apache-2.0 | Windows system link, via parking_lot_core |
-| cfg-if | 1.0.5 | MIT OR Apache-2.0 | conditional compilation helper |
-| bitflags | 2.13.2 | MIT OR Apache-2.0 | flags type, via html5ever |
-| fastrand | 2.5.0 | Apache-2.0 OR MIT | random numbers, via tendril |
-| memchr | 2.8.4 | Unlicense OR MIT | byte search, via html5ever |
+| serde_json | 1.0.157 | MIT OR Apache-2.0 | via minifb |
+| shlex | 2.0.1 | MIT OR Apache-2.0 | via minifb |
 | siphasher | 1.0.6 | MIT OR Apache-2.0 | hashing, via phf |
+| slab | 0.4.12 | MIT | via minifb |
 | smallvec | 1.16.7 | MIT OR Apache-2.0 | small vectors, via html5ever |
+| string_cache | 0.11.0 | MIT OR Apache-2.0 | html5ever dependency |
+| string_cache_codegen | 0.11.2 | MIT OR Apache-2.0 | build-time codegen for string_cache |
+| syn | 3.0.10 | MIT OR Apache-2.0 | build-time, proc macros |
+| tempfile | 3.27.0 | MIT OR Apache-2.0 | via minifb |
+| tendril | 0.5.1 | MIT OR Apache-2.0 | html5ever dependency |
+| tokio | 1.55.0 | MIT | via minifb |
+| ttf-parser | 0.25.1 | MIT OR Apache-2.0 | via fontdue |
+| unicode-ident | 1.0.27 | (MIT OR Apache-2.0) AND Unicode-3.0 | build-time, identifier tables |
+| version-compare | 0.1.1 | MIT | via minifb |
+| wasm-bindgen | 0.2.131 | MIT OR Apache-2.0 | via minifb |
+| wasm-bindgen-futures | 0.4.81 | MIT OR Apache-2.0 | via minifb |
+| wasm-bindgen-macro | 0.2.131 | MIT OR Apache-2.0 | via minifb |
+| wasm-bindgen-macro-support | 0.2.131 | MIT OR Apache-2.0 | via minifb |
+| wasm-bindgen-shared | 0.2.131 | MIT OR Apache-2.0 | via minifb |
+| wayland-backend | 0.3.17 | MIT | via minifb |
+| wayland-client | 0.31.15 | MIT | via minifb |
+| wayland-cursor | 0.31.14 | MIT | via minifb |
+| wayland-protocols | 0.32.13 | MIT | via minifb |
+| wayland-scanner | 0.31.11 | MIT | via minifb |
+| wayland-sys | 0.31.11 | MIT | via minifb |
+| web-sys | 0.3.108 | MIT OR Apache-2.0 | via minifb |
+| web-time | 1.1.0 | MIT OR Apache-2.0 | via minifb |
+| web_atoms | 0.3.0 | MIT OR Apache-2.0 | html5ever dependency |
+| winapi | 0.3.9 | MIT/Apache-2.0 | via minifb |
+| winapi-i686-pc-windows-gnu | 0.4.0 | MIT/Apache-2.0 | via minifb |
+| winapi-x86_64-pc-windows-gnu | 0.4.0 | MIT/Apache-2.0 | via minifb |
+| windows-link | 0.101.0 | MIT OR Apache-2.0 | Windows system link, via parking_lot_core |
+| windows-link | 0.2.1 | MIT OR Apache-2.0 | Windows system link, via parking_lot_core |
+| windows-sys | 0.101.0 | MIT OR Apache-2.0 | via minifb |
+| windows-sys | 0.61.2 | MIT OR Apache-2.0 | via minifb |
+| x11-dl | 2.21.0 | MIT | via minifb |
+| xcursor | 0.3.12 | MIT | via minifb |
+| xml5ever | 0.40.0 | MIT OR Apache-2.0 | html5ever dependency |
+| zmij | 1.0.23 | MIT | via minifb |
 
 ## Chosen and why
 
@@ -53,6 +128,29 @@ Where a crate is dual-licensed "MIT OR Apache-2.0", ferrowse uses it under the M
   (MIT OR Apache-2.0) and used by Servo. Our own code covers the DOM, the shell and the
   tree conversion.
 - **Our own code** stays our own. The DOM crate and the shell are written from scratch.
+
+## Stage 3: fonts and window
+
+- **fontdue** 0.9 (font rasterizing, the `text` crate). Its license is MIT OR Apache-2.0 OR
+  Zlib; we use it under MIT. Its tree pulls in `foldhash`, which is Zlib-only.
+- **minifb** 0.29 (desktop window, the `window` crate). MIT OR Apache-2.0. Its tree pulls in
+  `orbclient` and `sdl2-sys` (MIT AND Zlib), `libloading` (ISC), and the Wayland and X11
+  binding crates, all MIT or Apache-2.0.
+- **No font is bundled.** Common bundled fonts we looked at are under the SIL Open Font
+  License (for example Hack, which also carries Bitstream Vera terms). OFL is not in our
+  allowed list, so the shell loads a system font (see `SYSTEM_FONTS` in `crates/text`) or a
+  file given with `--font`. If no font is found, text is drawn as bars.
+
+### Needs a decision
+
+These transitive crates are not MIT, Apache-2.0 or BSD. All are permissive, none are
+copyleft, but our rule does not list them:
+
+| Crate | License | Pulled in by | Options |
+|---|---|---|---|
+| foldhash 0.1.5 | Zlib | fontdue (via hashbrown) | accept Zlib, or replace fontdue with our own rasterizer over ttf-parser |
+| sdl2-sys 0.38.1 | MIT AND Zlib | minifb (via orbclient) | accept, or replace minifb with direct platform window code |
+| libloading 0.8.9 | ISC | minifb (via dlib) | accept ISC (BSD-like), or the same replacement as above |
 
 ## Stage 2: no new dependencies
 

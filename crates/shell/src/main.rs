@@ -10,18 +10,23 @@ use std::process::ExitCode;
 use css::Color;
 use html5ever::parse_document;
 use html5ever::tendril::TendrilSink;
+use layout::{Estimate, TextMeasure};
 use markup5ever_rcdom::{Handle, NodeData, RcDom};
 use paint::Canvas;
+use text::Font;
 
 /// Shortcut: page height is capped to bound memory; lift it when tiled output lands.
 const MAX_HEIGHT: u32 = 16_384;
 const DEFAULT_WIDTH: u32 = 800;
+const USAGE: &str = "usage: ferrowse <file.html> [--out page.png] [--width 800] [--font file.ttf] [--window] [--tree]";
 
 struct Options {
     input: PathBuf,
     output: Option<PathBuf>,
     width: u32,
     tree: bool,
+    window: bool,
+    font: Option<PathBuf>,
 }
 
 fn parse_args(args: &[String]) -> Result<Options, String> {
@@ -29,6 +34,8 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
     let mut output = None;
     let mut width = DEFAULT_WIDTH;
     let mut tree = false;
+    let mut window = false;
+    let mut font = None;
     let mut iter = args.iter();
     while let Some(arg) = iter.next() {
         match arg.as_str() {
@@ -41,17 +48,20 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
                     .map_err(|_| "--width must be a whole number".to_string())?;
             }
             "--tree" => tree = true,
+            "--window" => window = true,
+            "--font" => font = Some(PathBuf::from(iter.next().ok_or("--font needs a path")?)),
             other if other.starts_with("--") => return Err(format!("unknown option {other}")),
             other => input = Some(PathBuf::from(other)),
         }
     }
-    let input =
-        input.ok_or("usage: ferrowse <file.html> [--out page.png] [--width 800] [--tree]")?;
+    let input = input.ok_or(USAGE)?;
     Ok(Options {
         input,
         output,
         width,
         tree,
+        window,
+        font,
     })
 }
 
@@ -100,14 +110,19 @@ fn collect_css(node: &dom::Node) -> String {
     css
 }
 
-/// Parse, style, lay out and paint one page.
-pub fn render(html: &[u8], width: u32) -> Canvas {
+/// Parse, style, lay out and paint one page. Without a font, text is drawn as bars.
+pub fn render(html: &[u8], width: u32, font: Option<&Font>) -> Canvas {
     let doc = parse(html);
     let sheet = css::parse(&collect_css(&doc));
-    let root = layout::layout(&doc, &sheet, width as f32);
+    let estimate = Estimate;
+    let measure: &dyn TextMeasure = match font {
+        Some(font) => font,
+        None => &estimate,
+    };
+    let root = layout::layout(&doc, &sheet, width as f32, measure);
     let height = ((root.y + root.height).ceil() as u32).clamp(1, MAX_HEIGHT);
     let mut canvas = Canvas::new(width, height, Color::WHITE);
-    paint::paint(&mut canvas, &root);
+    paint::paint(&mut canvas, &root, font);
     canvas
 }
 
@@ -149,21 +164,45 @@ fn main() -> ExitCode {
         print_tree(&parse(&bytes), 0);
         return ExitCode::SUCCESS;
     }
-    let canvas = render(&bytes, opts.width);
-    let output = opts.output.unwrap_or_else(|| {
-        let stem = opts.input.file_stem().unwrap_or(OsStr::new("page"));
-        PathBuf::from(stem).with_extension("png")
-    });
-    if let Err(err) = fs::write(&output, paint::encode_png(&canvas)) {
-        eprintln!("ferrowse: cannot write {}: {err}", output.display());
-        return ExitCode::FAILURE;
+    let font = match &opts.font {
+        Some(path) => match Font::load(path) {
+            Ok(font) => Some(font),
+            Err(err) => {
+                eprintln!("ferrowse: {err}");
+                return ExitCode::FAILURE;
+            }
+        },
+        None => Font::system(),
+    };
+    if font.is_none() {
+        eprintln!("ferrowse: no font found; drawing text as bars (use --font file.ttf)");
     }
-    println!(
-        "ferrowse: wrote {} ({}x{})",
-        output.display(),
-        canvas.width,
-        canvas.height
-    );
+    let canvas = render(&bytes, opts.width, font.as_ref());
+
+    // --window alone only shows the page; --out also writes a PNG.
+    if opts.window {
+        let title = format!("ferrowse: {}", opts.input.display());
+        if let Err(err) = window::show(&canvas, &title) {
+            eprintln!("ferrowse: window: {err}");
+            return ExitCode::FAILURE;
+        }
+    }
+    if !opts.window || opts.output.is_some() {
+        let output = opts.output.unwrap_or_else(|| {
+            let stem = opts.input.file_stem().unwrap_or(OsStr::new("page"));
+            PathBuf::from(stem).with_extension("png")
+        });
+        if let Err(err) = fs::write(&output, paint::encode_png(&canvas)) {
+            eprintln!("ferrowse: cannot write {}: {err}", output.display());
+            return ExitCode::FAILURE;
+        }
+        println!(
+            "ferrowse: wrote {} ({}x{})",
+            output.display(),
+            canvas.width,
+            canvas.height
+        );
+    }
     ExitCode::SUCCESS
 }
 
@@ -211,10 +250,27 @@ mod tests {
     }
 
     #[test]
+    fn text_with_a_system_font_draws_dark_pixels() {
+        let Some(font) = Font::system() else {
+            eprintln!("no system font on this machine; skipping");
+            return;
+        };
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/hello.html");
+        let html = fs::read(path).expect("example page");
+        let canvas = render(&html, 800, Some(&font));
+        let dark = canvas
+            .pixels
+            .chunks(4)
+            .filter(|px| px[0] < 80 && px[1] < 80 && px[2] < 80)
+            .count();
+        assert!(dark > 500, "expected glyph pixels, found {dark}");
+    }
+
+    #[test]
     fn renders_the_example_page_to_a_fixed_width_canvas() {
         let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/hello.html");
         let html = fs::read(path).expect("example page");
-        let canvas = render(&html, 800);
+        let canvas = render(&html, 800, None);
         assert_eq!(canvas.width, 800);
         assert!(canvas.height > 100);
         assert_eq!(

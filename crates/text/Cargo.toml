@@ -1,0 +1,11 @@
+[package]
+name = "text"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Fonts for ferrowse: loading, measuring and glyph rasterizing"
+
+[dependencies]
+fontdue = "0.9"
+layout = { path = "../layout" }
