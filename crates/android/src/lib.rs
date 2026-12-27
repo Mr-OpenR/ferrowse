@@ -143,6 +143,9 @@ fn worker() {
         // SAFETY: the looper is this thread's; no output pointers are needed.
         let ident =
             unsafe { ALooper_pollAll(100, ptr::null_mut(), ptr::null_mut(), ptr::null_mut()) };
+        if ident >= 0 {
+            log(&format!("poll ident {ident}"));
+        }
         if ident == INPUT_IDENT && !state.queue.is_null() {
             // SAFETY: the queue was attached to this thread's looper in `apply`.
             unsafe { state.drain_input() };
