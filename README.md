@@ -99,6 +99,10 @@ cargo clippy --workspace --all-targets -- -D warnings
 - Slice 1: HTML parsing (html5ever if its license checks out), with fixture tests.
 - Slice 2: CSS parsing, block and inline layout, PNG output with golden tests.
 
+## Maintainer
+
+@Mr-OpenR. See [CONTRIBUTING.md](CONTRIBUTING.md) for how to send changes.
+
 ## License
 
 MIT. See [LICENSE](LICENSE) and [NOTICE](NOTICE) for reused third-party code.

@@ -1,5 +1,7 @@
 # Contributing
 
+Maintainer: @Mr-OpenR. Pull requests are reviewed by the maintainer.
+
 1. Keep changes small. Each pull request should do one thing.
 2. Run the checks before you push:
    ```
