@@ -101,6 +101,7 @@ unsafe extern "C" fn on_input_queue_created(
     _activity: *mut ANativeActivity,
     queue: *mut AInputQueue,
 ) {
+    log("input queue created");
     send(Msg::Queue(queue));
 }
 
@@ -205,6 +206,7 @@ impl Worker {
                     ptr::null_mut(),
                 );
                 self.queue = queue;
+                log("attached input queue");
             }
             Msg::QueueGone => {
                 if !self.queue.is_null() {
