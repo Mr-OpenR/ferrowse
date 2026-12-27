@@ -141,19 +141,22 @@ pub(crate) fn block(
 
     let mut children = Vec::new();
     let mut cursor = content_y;
-    let mut run = String::new();
+    let mut run: Vec<Frag> = Vec::new();
     for child in &node.children {
         match &child.kind {
-            NodeKind::Text(text) => run.push_str(text),
+            NodeKind::Text(text) => run.push(Frag {
+                text: text.clone(),
+                color: style.color,
+                size: style.font_size,
+            }),
             NodeKind::Element { .. } => {
                 let child_style = css::compute(child, sheet, &style);
                 match child_style.display {
                     Display::None => {}
-                    Display::Inline => run.push_str(&child.text_content()),
+                    Display::Inline => collect_inline(child, sheet, &child_style, &mut run),
                     Display::Block | Display::Flex => {
                         cursor = flush_text(
                             &mut run,
-                            &style,
                             measure,
                             content_x,
                             cursor,
@@ -174,7 +177,6 @@ pub(crate) fn block(
     }
     cursor = flush_text(
         &mut run,
-        &style,
         measure,
         content_x,
         cursor,
@@ -196,35 +198,120 @@ pub(crate) fn block(
     Some((block_box, border_y + height + m))
 }
 
-/// Wrap pending inline text into lines of at most `width` px. Returns the y after the last line.
+/// A run of text with the style it was written in.
+struct Frag {
+    text: String,
+    color: Color,
+    size: f32,
+}
+
+/// Text of an inline element and its inline descendants, each with its own style.
+fn collect_inline(node: &Node, sheet: &Stylesheet, style: &ComputedStyle, out: &mut Vec<Frag>) {
+    for child in &node.children {
+        match &child.kind {
+            NodeKind::Text(text) => out.push(Frag {
+                text: text.clone(),
+                color: style.color,
+                size: style.font_size,
+            }),
+            NodeKind::Element { .. } => {
+                let child_style = css::compute(child, sheet, style);
+                if child_style.display != Display::None {
+                    collect_inline(child, sheet, &child_style, out);
+                }
+            }
+            NodeKind::Document => {}
+        }
+    }
+}
+
+/// One word, with the style of the fragment it starts in.
+struct Token {
+    text: String,
+    color: Color,
+    size: f32,
+    space_before: bool,
+}
+
+/// Split fragments into words. A word can span fragments, so `<b>a</b>b` is one word.
+fn tokens(frags: &[Frag]) -> Vec<Token> {
+    let mut out = Vec::new();
+    let mut cur: Option<Token> = None;
+    let mut pending_space = false;
+    for f in frags {
+        for c in f.text.chars() {
+            if c.is_whitespace() {
+                out.extend(cur.take());
+                pending_space = true;
+            } else {
+                let t = cur.get_or_insert_with(|| Token {
+                    text: String::new(),
+                    color: f.color,
+                    size: f.size,
+                    space_before: pending_space,
+                });
+                t.text.push(c);
+                pending_space = false;
+            }
+        }
+    }
+    out.extend(cur);
+    out
+}
+
+/// A piece of one line with a single style, placed `x` px from the line start.
+struct Seg {
+    text: String,
+    color: Color,
+    size: f32,
+    x: f32,
+}
+
+/// Wrap pending inline text into lines of at most `width` px. Words keep their own
+/// style, so mixed-style text shares one line flow. Returns the y after the last line.
+/// shortcut: each line is top-aligned with its tallest word, no baseline alignment; upgrade when fonts need it.
 fn flush_text(
-    run: &mut String,
-    style: &ComputedStyle,
+    run: &mut Vec<Frag>,
     measure: &dyn TextMeasure,
     x: f32,
     y: f32,
     width: f32,
     out: &mut Vec<LayoutBox>,
 ) -> f32 {
-    let text = std::mem::take(run);
-    let size = style.font_size;
-    let line_h = size * LINE_HEIGHT;
+    let toks = tokens(&std::mem::take(run));
 
-    // Greedy wrap: add words while the measured line still fits.
-    let mut lines: Vec<String> = Vec::new();
-    let mut line = String::new();
-    for word in text.split_whitespace() {
-        let candidate = if line.is_empty() {
-            word.to_string()
+    // Greedy wrap: add words while the line still fits.
+    let mut lines: Vec<Vec<Seg>> = Vec::new();
+    let mut line: Vec<Seg> = Vec::new();
+    let mut used = 0.0_f32;
+    for tok in toks {
+        let tw = measure.width(&tok.text, tok.size);
+        let mut sw = if tok.space_before && !line.is_empty() {
+            measure.width(" ", tok.size)
         } else {
-            format!("{line} {word}")
+            0.0
         };
-        if !line.is_empty() && measure.width(&candidate, size) > width {
+        if !line.is_empty() && used + sw + tw > width {
             lines.push(std::mem::take(&mut line));
-            line.push_str(word);
-        } else {
-            line = candidate;
+            used = 0.0;
+            sw = 0.0;
         }
+        used += sw;
+        match line.last_mut() {
+            Some(seg) if seg.color == tok.color && seg.size == tok.size => {
+                if sw > 0.0 {
+                    seg.text.push(' ');
+                }
+                seg.text.push_str(&tok.text);
+            }
+            _ => line.push(Seg {
+                text: tok.text,
+                color: tok.color,
+                size: tok.size,
+                x: used,
+            }),
+        }
+        used += tw;
     }
     if !line.is_empty() {
         lines.push(line);
@@ -232,20 +319,26 @@ fn flush_text(
 
     let mut cursor = y;
     for line in lines {
-        let line_w = measure.width(&line, size).min(width);
-        out.push(LayoutBox {
-            kind: BoxKind::Line {
-                text: line,
-                color: style.color,
-                size,
-            },
-            x,
-            y: cursor,
-            width: line_w,
-            height: line_h,
-            background: None,
-            children: Vec::new(),
-        });
+        let line_h = line
+            .iter()
+            .map(|seg| seg.size * LINE_HEIGHT)
+            .fold(0.0, f32::max);
+        for seg in line {
+            let w = measure.width(&seg.text, seg.size).min(width);
+            out.push(LayoutBox {
+                kind: BoxKind::Line {
+                    text: seg.text,
+                    color: seg.color,
+                    size: seg.size,
+                },
+                x: x + seg.x,
+                y: cursor,
+                width: w,
+                height: line_h,
+                background: None,
+                children: Vec::new(),
+            });
+        }
         cursor += line_h;
     }
     cursor
@@ -300,5 +393,37 @@ mod tests {
         assert_eq!((b.x, b.y), (10.0, 10.0));
         assert_eq!(b.width, 80.0);
         assert_eq!(b.height, 20.0);
+    }
+
+    #[test]
+    fn inline_spans_keep_their_style_on_one_line() {
+        let sheet = css::parse(".r { color: #ff0000 }");
+        let mut p = el("p");
+        p.append(Node::text("Hi "));
+        let mut span = Node::new(NodeKind::Element {
+            tag: "span".into(),
+            attrs: vec![("class".into(), "r".into())],
+        });
+        span.append(Node::text("red"));
+        p.append(span);
+        p.append(Node::text(" there"));
+        let mut doc = Node::new(NodeKind::Document);
+        doc.append(p);
+        let root = layout(&doc, &sheet, 400.0, &Estimate);
+        let segs = &root.children[0].children;
+        assert_eq!(segs.len(), 3);
+        assert!(segs.iter().all(|b| b.y == segs[0].y));
+        let texts: Vec<&str> = segs
+            .iter()
+            .map(|b| match &b.kind {
+                BoxKind::Line { text, .. } => text.as_str(),
+                BoxKind::Block => "",
+            })
+            .collect();
+        assert_eq!(texts, vec!["Hi", "red", "there"]);
+        assert_ne!(
+            segs[0].kind, segs[1].kind,
+            "span should have its own colour"
+        );
     }
 }
