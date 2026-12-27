@@ -16,6 +16,10 @@ const LINE_HEIGHT: f32 = 1.25;
 pub trait TextMeasure {
     /// Width in px of `text` at font size `size` px.
     fn width(&self, text: &str, size: f32) -> f32;
+    /// Intrinsic (width, height) in px of the image at `src`, if it is loaded.
+    fn image_size(&self, _src: &str) -> Option<(f32, f32)> {
+        None
+    }
 }
 
 /// Width estimate with no font: every character is `CHAR_WIDTH` em wide.
@@ -30,6 +34,10 @@ impl TextMeasure for Estimate {
 #[derive(Debug, Clone, PartialEq)]
 pub enum BoxKind {
     Block,
+    /// An image, drawn from the page's decoded images under `src`.
+    Image {
+        src: String,
+    },
     /// One wrapped line of text, at font size `size` px.
     Line {
         text: String,
@@ -108,6 +116,9 @@ pub(crate) fn block(
     let style = css::compute(node, sheet, parent);
     if style.display == Display::None {
         return None;
+    }
+    if node.tag() == Some("img") {
+        return Some(image_box(node, &style, measure, x, y, avail));
     }
     let (m, p) = (style.margin, style.padding);
     let (border_x, border_y) = (x + m, y + m);
@@ -350,6 +361,39 @@ struct Seg {
     x: f32,
 }
 
+/// An image's box: its CSS or HTML width and height, else its intrinsic size.
+/// shortcut: images are block-level even inside text; no alt text is drawn.
+fn image_box(
+    node: &Node,
+    style: &ComputedStyle,
+    measure: &dyn TextMeasure,
+    x: f32,
+    y: f32,
+    avail: f32,
+) -> (LayoutBox, f32) {
+    let src = node.attr("src").unwrap_or("").to_string();
+    let attr = |name: &str| node.attr(name).and_then(|v| v.trim().parse::<f32>().ok());
+    let (iw, ih) = measure.image_size(&src).unwrap_or((0.0, 0.0));
+    let m = style.margin;
+    let max_w = (avail - 2.0 * m).max(0.0);
+    let w = style.width.or(attr("width")).unwrap_or(iw).min(max_w);
+    let h = style
+        .height
+        .or(attr("height"))
+        .unwrap_or(if iw > 0.0 { ih * w / iw } else { 0.0 });
+    let (border_x, border_y) = (x + m, y + m);
+    let b = LayoutBox {
+        kind: BoxKind::Image { src },
+        x: border_x,
+        y: border_y,
+        width: w,
+        height: h,
+        background: style.background,
+        children: Vec::new(),
+    };
+    (b, border_y + h + m)
+}
+
 /// Wrap pending inline text into lines of at most `width` px. Words keep their own
 /// style, so mixed-style text shares one line flow. Returns the y after the last line.
 /// shortcut: each line is top-aligned with its tallest word, no baseline alignment; upgrade when fonts need it.
@@ -500,7 +544,7 @@ mod tests {
             .iter()
             .map(|b| match &b.kind {
                 BoxKind::Line { text, .. } => text.as_str(),
-                BoxKind::Block => "",
+                _ => "",
             })
             .collect();
         assert_eq!(texts, vec!["Hi", "red", "there"]);

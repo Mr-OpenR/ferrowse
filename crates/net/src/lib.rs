@@ -38,7 +38,7 @@ pub fn fetch(url: &str) -> Result<Page, String> {
         let parsed = parse_url(&current)?;
         let (status, headers, body) = request(&parsed)?;
         match location(status, &headers) {
-            Some(next) => current = resolve(&parsed, &next)?,
+            Some(next) => current = join(&current, &next)?,
             None => {
                 return Ok(Page {
                     url: current,
@@ -84,22 +84,33 @@ fn parse_url(url: &str) -> Result<Url, String> {
     })
 }
 
-/// The target of a redirect: an absolute URL, or a path on the same host.
-fn resolve(base: &Url, location: &str) -> Result<String, String> {
-    if location.starts_with("http://") || location.starts_with("https://") {
-        return Ok(location.to_string());
+/// Resolve `target` against the page at `base`: an absolute URL, a `//host` URL,
+/// a `/path` on the same host, or a path relative to the base's directory.
+pub fn join(base: &str, target: &str) -> Result<String, String> {
+    if target.starts_with("http://") || target.starts_with("https://") {
+        return Ok(target.to_string());
     }
-    if location.starts_with('/') && !location.starts_with("//") {
-        let scheme = if base.https { "https" } else { "http" };
-        let default = if base.https { 443 } else { 80 };
-        let port = if base.port == default {
-            String::new()
-        } else {
-            format!(":{}", base.port)
-        };
-        return Ok(format!("{scheme}://{}{port}{location}", base.host));
+    let parsed = parse_url(base)?;
+    let scheme = if parsed.https { "https" } else { "http" };
+    let default = if parsed.https { 443 } else { 80 };
+    let port = if parsed.port == default {
+        String::new()
+    } else {
+        format!(":{}", parsed.port)
+    };
+    let origin = format!("{scheme}://{}{port}", parsed.host);
+    if target.starts_with("//") {
+        return Ok(format!("{scheme}:{target}"));
     }
-    Err(format!("unsupported redirect: {location}"))
+    if target.starts_with('/') {
+        return Ok(format!("{origin}{target}"));
+    }
+    let path = parsed.path.split(['?', '#']).next().unwrap_or("/");
+    let dir = match path.rfind('/') {
+        Some(i) => &path[..=i],
+        None => "/",
+    };
+    Ok(format!("{origin}{dir}{target}"))
 }
 
 /// The redirect target, if this response is a redirect with a Location header.
@@ -294,14 +305,19 @@ mod tests {
     }
 
     #[test]
-    fn resolves_redirect_targets() {
-        let base = parse_url("https://a.test/x").unwrap();
-        assert_eq!(resolve(&base, "/y").unwrap(), "https://a.test/y");
+    fn joins_targets_against_a_page() {
+        let base = "https://a.test/x/page.html?q=1";
+        assert_eq!(join(base, "/y").unwrap(), "https://a.test/y");
+        assert_eq!(join(base, "https://b.test/").unwrap(), "https://b.test/");
         assert_eq!(
-            resolve(&base, "https://b.test/").unwrap(),
-            "https://b.test/"
+            join(base, "img/a.png").unwrap(),
+            "https://a.test/x/img/a.png"
         );
-        assert!(resolve(&base, "y").is_err());
+        assert_eq!(join(base, "//c.test/z").unwrap(), "https://c.test/z");
+        assert_eq!(
+            join("http://h:8080/", "a.png").unwrap(),
+            "http://h:8080/a.png"
+        );
     }
 
     #[test]

@@ -7,7 +7,7 @@ use std::fs;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use engine::{parse, render};
+use engine::{parse, render_with};
 use paint::Canvas;
 use text::Font;
 
@@ -78,6 +78,22 @@ fn print_tree(node: &dom::Node, depth: usize) {
     }
 }
 
+/// Loads an `<img>` source: relative to the page's URL, or to its file's folder.
+fn image_loader(page: &str) -> impl Fn(&str) -> Option<Vec<u8>> + '_ {
+    move |src| {
+        let target = if page.starts_with("http://") || page.starts_with("https://") {
+            net::join(page, src).ok()?
+        } else {
+            std::path::Path::new(page)
+                .parent()?
+                .join(src)
+                .to_str()?
+                .to_string()
+        };
+        load(&target).ok()
+    }
+}
+
 /// What the window uses to load pages and draw its address bar.
 struct Nav {
     width: u32,
@@ -87,7 +103,12 @@ struct Nav {
 impl window::Pages for Nav {
     fn load(&mut self, url: &str) -> Result<Canvas, String> {
         let bytes = load(url)?;
-        Ok(render(&bytes, self.width, self.font.as_ref()))
+        Ok(render_with(
+            &bytes,
+            self.width,
+            self.font.as_ref(),
+            &image_loader(url),
+        ))
     }
 
     fn bar(&mut self, text: &str, width: u32) -> Canvas {
@@ -154,7 +175,12 @@ fn main() -> ExitCode {
     if font.is_none() {
         eprintln!("ferrowse: no font found; drawing text as bars (use --font file.ttf)");
     }
-    let canvas = render(&bytes, opts.width, font.as_ref());
+    let canvas = render_with(
+        &bytes,
+        opts.width,
+        font.as_ref(),
+        &image_loader(&opts.input),
+    );
 
     // --window alone only shows the page; --out also writes a PNG.
     if opts.window {

@@ -145,6 +145,16 @@ Where a crate is dual-licensed "MIT OR Apache-2.0", ferrowse uses it under the M
 | windows-targets | 0.52.6 | MIT OR Apache-2.0 | Windows import libraries, via windows-sys |
 | zeroize | 1.9.2 | Apache-2.0 OR MIT | clears key material, via rustls |
 | windows_aarch64_gnullvm, windows_aarch64_msvc, windows_i686_gnu, windows_i686_gnullvm, windows_i686_msvc, windows_x86_64_gnu, windows_x86_64_gnullvm, windows_x86_64_msvc | 0.52.6 | MIT OR Apache-2.0 | Windows import libraries, via windows-targets |
+| adler2 | 2.0.1 | 0BSD OR MIT OR Apache-2.0 | checksum for PNG decoding, via png |
+| crc32fast | 1.5.6 | MIT OR Apache-2.0 | checksum for PNG decoding, via png |
+| fdeflate | 0.3.7 | MIT OR Apache-2.0 | deflate for PNG decoding, via png |
+| flate2 | 1.1.11 | MIT OR Apache-2.0 | zlib streams for PNG decoding, via png |
+| jpeg-decoder | 0.3.2 | MIT OR Apache-2.0 | JPEG decoding (parallel feature off) |
+| miniz_oxide | 0.8.9 | MIT OR Zlib OR Apache-2.0 | deflate, via flate2 (MIT option used) |
+| miniz_oxide | 0.9.1 | MIT OR Zlib OR Apache-2.0 | deflate, via zlib-rs or flate2 (MIT option used) |
+| png | 0.17.16 | MIT OR Apache-2.0 | PNG decoding (MIT option used) |
+| simd-adler32 | 0.3.10 | MIT | checksum, via flate2 |
+| zlib-rs | 0.6.10 | Zlib | deflate, via flate2 (Zlib only; allowed by decision) |
 
 ## Build and CI tools (not linked into ferrowse)
 
@@ -193,6 +203,13 @@ not used because its code is MPL-2.0, which is not on the allowed list.
 Every crate in the TLS tree was checked: each has an MIT option except ring
 (Apache-2.0 AND ISC), rustls-webpki (ISC), subtle (BSD-3-Clause) and untrusted (ISC).
 Those four have no MIT option, so the rule allows them.
+
+## Stage 6: images
+
+Image decoding uses the png crate (MIT OR Apache-2.0, MIT option) and jpeg-decoder
+(MIT OR Apache-2.0, MIT option), with the parallel feature off. Their deflate
+dependencies are MIT OR Apache-2.0 or MIT OR Zlib, except zlib-rs, which is Zlib-only.
+Zlib is allowed by the stage 3 decision. Decoded images are capped at 25 million pixels.
 
 ## Stage 2: no new dependencies
 

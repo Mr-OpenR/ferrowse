@@ -7,6 +7,8 @@ authors.workspace = true
 description = "ferrowse paint stage"
 
 [dependencies]
+png = "0.17"
+jpeg-decoder = { version = "0.3", default-features = false }
 css = { path = "../css" }
 layout = { path = "../layout" }
 text = { path = "../text" }

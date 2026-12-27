@@ -185,7 +185,11 @@ impl Worker {
                         HTML.to_vec()
                     }
                 };
-                self.page = Some(engine::render(&bytes, width, font.as_ref()));
+                let images = |src: &str| {
+                    let url = net::join(HOME_URL, src).ok()?;
+                    net::fetch(&url).ok().map(|page| page.body)
+                };
+                self.page = Some(engine::render_with(&bytes, width, font.as_ref(), &images));
                 self.top = 0.0;
                 self.draw();
             }

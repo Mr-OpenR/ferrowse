@@ -58,25 +58,93 @@ pub fn collect_css(node: &dom::Node) -> String {
 }
 
 /// Parse, style, lay out and paint one page. Without a font, text is drawn as bars.
+/// Images are not loaded; use `render_with` for pages that have them.
 pub fn render(html: &[u8], width: u32, font: Option<&Font>) -> Canvas {
+    render_with(html, width, font, &|_| None)
+}
+
+/// Like `render`, but loads each `<img>` with `load(src)` and decodes it. A src that
+/// fails to load or decode is left out, and its box is drawn empty.
+pub fn render_with(
+    html: &[u8],
+    width: u32,
+    font: Option<&Font>,
+    load: &dyn Fn(&str) -> Option<Vec<u8>>,
+) -> Canvas {
     let doc = parse(html);
     let sheet = css::parse(&collect_css(&doc));
-    let estimate = Estimate;
-    let measure: &dyn TextMeasure = match font {
-        Some(font) => font,
-        None => &estimate,
+    let mut images = paint::Images::new();
+    collect_images(&doc, load, &mut images);
+    let measure = Measure {
+        font,
+        images: &images,
     };
-    let root = layout::layout(&doc, &sheet, width as f32, measure);
+    let root = layout::layout(&doc, &sheet, width as f32, &measure);
     let height = ((root.y + root.height).ceil() as u32).clamp(1, MAX_HEIGHT);
     let mut canvas = Canvas::new(width, height, Color::WHITE);
-    paint::paint(&mut canvas, &root, font);
+    paint::paint(&mut canvas, &root, font, &images);
     canvas
+}
+
+/// Text is measured with the font when there is one, else with the estimate.
+struct Measure<'a> {
+    font: Option<&'a Font>,
+    images: &'a paint::Images,
+}
+
+impl TextMeasure for Measure<'_> {
+    fn width(&self, text: &str, size: f32) -> f32 {
+        match self.font {
+            Some(font) => TextMeasure::width(font, text, size),
+            None => Estimate.width(text, size),
+        }
+    }
+
+    fn image_size(&self, src: &str) -> Option<(f32, f32)> {
+        self.images
+            .get(src)
+            .map(|img| (img.width as f32, img.height as f32))
+    }
+}
+
+/// Load and decode every `<img>` source once.
+fn collect_images(
+    node: &dom::Node,
+    load: &dyn Fn(&str) -> Option<Vec<u8>>,
+    out: &mut paint::Images,
+) {
+    if node.tag() == Some("img") {
+        if let Some(src) = node.attr("src") {
+            if !out.contains_key(src) {
+                if let Some(image) = load(src).and_then(|bytes| paint::decode_image(&bytes).ok()) {
+                    out.insert(src.to_string(), image);
+                }
+            }
+        }
+    }
+    for child in &node.children {
+        collect_images(child, load, out);
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use std::fs;
+
+    #[test]
+    fn draws_a_loaded_image_at_its_intrinsic_size() {
+        let mut red = paint::Canvas::new(2, 2, Color { r: 255, g: 0, b: 0 });
+        red.fill_rect(0.0, 0.0, 2.0, 2.0, Color { r: 255, g: 0, b: 0 });
+        let png = paint::encode_png(&red);
+        let page = b"<body><img src=\"a.png\"></body>";
+        let canvas = render_with(page, 100, None, &|src| {
+            (src == "a.png").then(|| png.clone())
+        });
+        // body margin is 8px, so the image starts at (8, 8).
+        let i = (8 * canvas.width as usize + 8) * 4;
+        assert_eq!(&canvas.pixels[i..i + 3], &[255, 0, 0]);
+    }
 
     fn find<'a>(node: &'a dom::Node, tag: &str) -> Option<&'a dom::Node> {
         if node.tag() == Some(tag) {

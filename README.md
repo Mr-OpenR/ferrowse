@@ -47,7 +47,7 @@ examples/      sample pages
 
 - Without a system font, text is drawn as bars the width of the estimated text.
 - Lengths are px only. Margins apply to all four sides, and vertical margins do not collapse.
-- Layout is block flow, basic flex (row and column, grow, shrink, gap, justify-content, align-items) and inline text runs with per-span colour and size. Inline boxes get no own padding, margin or background, and lines are top-aligned (no baseline). Floats only as one top row (text does not wrap beside them), no flex-basis or wrapping, no positioning or grid, and no images.
+- Layout is block flow, basic flex (row and column, grow, shrink, gap, justify-content, align-items) and inline text runs with per-span colour and size. Inline boxes get no own padding, margin or background, and lines are top-aligned (no baseline). Floats only as one top row (text does not wrap beside them), no flex-basis or wrapping, no positioning or grid. Images: PNG and JPEG only, block-level, no alt text, loaded from the page's URL or folder.
 - Pages taller than 16,384 px are cut at that height.
 - No JavaScript, no sandbox. Do not open untrusted pages yet. Pages are fetched with certificate checks always on; the shell takes an https URL in place of a file.
 

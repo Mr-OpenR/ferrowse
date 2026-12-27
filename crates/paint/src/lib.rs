@@ -1,9 +1,97 @@
-//! Painting for ferrowse: a pixel canvas, box painting and a PNG encoder.
-//! No dependencies: the PNG uses stored (uncompressed) deflate blocks.
+//! Painting for ferrowse: a pixel canvas, box painting, image decoding (PNG and JPEG)
+//! and a PNG encoder. The encoder writes stored (uncompressed) deflate blocks.
+
+use std::collections::HashMap;
 
 use css::Color;
 use layout::{BoxKind, LayoutBox};
 use text::Font;
+
+/// Largest image we decode, in pixels. Bounds memory for hostile files.
+const MAX_IMAGE_PIXELS: u64 = 25_000_000;
+
+/// A decoded image: RGBA8 pixels, row by row.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Image {
+    pub width: u32,
+    pub height: u32,
+    pub rgba: Vec<u8>,
+}
+
+/// Decoded images by their `src` attribute.
+pub type Images = HashMap<String, Image>;
+
+/// Decode a PNG or JPEG file. The format is found from the first bytes.
+pub fn decode_image(bytes: &[u8]) -> Result<Image, String> {
+    if bytes.starts_with(&[0x89, b'P', b'N', b'G']) {
+        decode_png(bytes)
+    } else if bytes.starts_with(&[0xFF, 0xD8]) {
+        decode_jpeg(bytes)
+    } else {
+        Err("unsupported image format (PNG and JPEG only)".into())
+    }
+}
+
+fn decode_png(bytes: &[u8]) -> Result<Image, String> {
+    let mut decoder = png::Decoder::new(bytes);
+    // Palette, low bit depth and 16-bit data become 8-bit RGB or RGBA.
+    decoder.set_transformations(png::Transformations::normalize_to_color8());
+    let mut reader = decoder.read_info().map_err(|e| format!("png: {e}"))?;
+    let (width, height) = reader.info().size();
+    check_size(width, height)?;
+    let mut buf = vec![0; reader.output_buffer_size()];
+    let frame = reader
+        .next_frame(&mut buf)
+        .map_err(|e| format!("png: {e}"))?;
+    buf.truncate(frame.buffer_size());
+    let rgba = match frame.color_type {
+        png::ColorType::Rgba => buf,
+        png::ColorType::Rgb => buf
+            .chunks(3)
+            .flat_map(|p| [p[0], p[1], p[2], 255])
+            .collect(),
+        png::ColorType::GrayscaleAlpha => buf
+            .chunks(2)
+            .flat_map(|p| [p[0], p[0], p[0], p[1]])
+            .collect(),
+        png::ColorType::Grayscale => buf.iter().flat_map(|&g| [g, g, g, 255]).collect(),
+        other => return Err(format!("png: colour type {other:?} is not supported")),
+    };
+    Ok(Image {
+        width,
+        height,
+        rgba,
+    })
+}
+
+fn decode_jpeg(bytes: &[u8]) -> Result<Image, String> {
+    let mut decoder = jpeg_decoder::Decoder::new(bytes);
+    decoder.read_info().map_err(|e| format!("jpeg: {e}"))?;
+    let info = decoder.info().ok_or("jpeg: no header")?;
+    let (width, height) = (u32::from(info.width), u32::from(info.height));
+    check_size(width, height)?;
+    let pixels = decoder.decode().map_err(|e| format!("jpeg: {e}"))?;
+    let rgba = match info.pixel_format {
+        jpeg_decoder::PixelFormat::RGB24 => pixels
+            .chunks(3)
+            .flat_map(|p| [p[0], p[1], p[2], 255])
+            .collect(),
+        jpeg_decoder::PixelFormat::L8 => pixels.iter().flat_map(|&g| [g, g, g, 255]).collect(),
+        other => return Err(format!("jpeg: pixel format {other:?} is not supported")),
+    };
+    Ok(Image {
+        width,
+        height,
+        rgba,
+    })
+}
+
+fn check_size(width: u32, height: u32) -> Result<(), String> {
+    if u64::from(width) * u64::from(height) > MAX_IMAGE_PIXELS || width == 0 || height == 0 {
+        return Err(format!("image size {width}x{height} is not allowed"));
+    }
+    Ok(())
+}
 
 /// RGBA8 pixels, row by row. Always at least 1x1.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -75,7 +163,7 @@ impl Canvas {
 
 /// Paint a layout tree in document order. Text is drawn with `font`, or as
 /// placeholder bars when there is no font.
-pub fn paint(canvas: &mut Canvas, layout_box: &LayoutBox, font: Option<&Font>) {
+pub fn paint(canvas: &mut Canvas, layout_box: &LayoutBox, font: Option<&Font>, images: &Images) {
     if let Some(bg) = layout_box.background {
         canvas.fill_rect(
             layout_box.x,
@@ -100,8 +188,38 @@ pub fn paint(canvas: &mut Canvas, layout_box: &LayoutBox, font: Option<&Font>) {
             ),
         }
     }
+    if let BoxKind::Image { src } = &layout_box.kind {
+        if let Some(image) = images.get(src) {
+            draw_image(canvas, image, layout_box);
+        }
+    }
     for child in &layout_box.children {
-        paint(canvas, child, font);
+        paint(canvas, child, font, images);
+    }
+}
+
+/// Draw `image` scaled to the box, nearest-neighbour, blended by its alpha.
+fn draw_image(canvas: &mut Canvas, image: &Image, b: &LayoutBox) {
+    let (bw, bh) = (b.width.max(1.0) as u32, b.height.max(1.0) as u32);
+    let (x0, y0) = (b.x as i64, b.y as i64);
+    for dy in 0..bh {
+        for dx in 0..bw {
+            let (x, y) = (x0 + i64::from(dx), y0 + i64::from(dy));
+            if x < 0 || y < 0 || x >= i64::from(canvas.width) || y >= i64::from(canvas.height) {
+                continue;
+            }
+            let sx = (u64::from(dx) * u64::from(image.width) / u64::from(bw)) as usize;
+            let sy = (u64::from(dy) * u64::from(image.height) / u64::from(bh)) as usize;
+            let src = (sy * image.width as usize + sx) * 4;
+            let dst = (y as usize * canvas.width as usize + x as usize) * 4;
+            let a = u32::from(image.rgba[src + 3]);
+            for c in 0..3 {
+                let s = u32::from(image.rgba[src + c]);
+                let d = u32::from(canvas.pixels[dst + c]);
+                canvas.pixels[dst + c] = ((s * a + d * (255 - a)) / 255) as u8;
+            }
+            canvas.pixels[dst + 3] = 255;
+        }
     }
 }
 
@@ -234,5 +352,46 @@ mod tests {
         assert_eq!(&png[16..20], &3u32.to_be_bytes());
         assert_eq!(&png[20..24], &2u32.to_be_bytes());
         assert!(png.ends_with(&[0, 0, 0, 0, b'I', b'E', b'N', b'D', 0xAE, 0x42, 0x60, 0x82]));
+    }
+
+    #[test]
+    fn decodes_what_the_png_encoder_writes() {
+        let mut canvas = Canvas::new(3, 2, Color::WHITE);
+        canvas.fill_rect(
+            0.0,
+            0.0,
+            1.0,
+            1.0,
+            Color {
+                r: 200,
+                g: 10,
+                b: 20,
+            },
+        );
+        let image = decode_image(&encode_png(&canvas)).unwrap();
+        assert_eq!((image.width, image.height), (3, 2));
+        assert_eq!(image.rgba, canvas.pixels);
+    }
+
+    #[test]
+    fn rejects_unknown_formats_and_bad_data() {
+        assert!(decode_image(b"GIF89a").is_err());
+        assert!(decode_image(&[0x89, b'P', b'N', b'G', 0, 0]).is_err());
+    }
+}
+
+#[cfg(test)]
+mod jpeg_tests {
+    use super::*;
+
+    #[test]
+    fn decodes_a_jpeg_file() {
+        let bytes = include_bytes!("../tests/data/four-by-two.jpg");
+        let image = decode_image(bytes).unwrap();
+        assert_eq!((image.width, image.height), (4, 2));
+        // JPEG is lossy: the colour is close to the (10, 200, 30) it was saved with.
+        let (r, g, b) = (image.rgba[0], image.rgba[1], image.rgba[2]);
+        assert!(r < 30 && g > 170 && b < 60, "got {r},{g},{b}");
+        assert_eq!(image.rgba[3], 255);
     }
 }
