@@ -73,8 +73,13 @@ jobs:
             sleep 15
             size=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -n 1)
             w=${size%x*}; h=${size#*x}
+            echo "screen ${w}x${h}"
+            adb shell dumpsys window | grep -E "mCurrentFocus" || true
+            adb shell input tap $((w / 2)) $((h / 2))
+            sleep 1
             adb shell input swipe $((w / 2)) $((h * 3 / 4)) $((w / 2)) $((h / 4)) 300
             sleep 3
+            adb shell dumpsys window | grep -E "mCurrentFocus" || true
             adb logcat -d -s ferrowse > ferrowse.log
             cat ferrowse.log
             # Touch is not verified yet: NativeActivity did not call the input queue
